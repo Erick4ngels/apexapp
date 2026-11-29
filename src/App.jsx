@@ -14,6 +14,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Car,
   HeartPulse,
   Stethoscope,
@@ -54,7 +55,7 @@ const STORAGE_KEYS = {
 
 const DEFAULT_SETTINGS = {
   brandName: 'ÁPEX',
-  tagline: 'Ecosistema Curado • Sello de Calidad',
+  tagline: 'Super-App Curada • Sello de Calidad',
   whatsappPhone: '584141470773',
   exchangeRateBs: 52.0,
   pointsPerDollar: 5,
@@ -78,25 +79,76 @@ const DEFAULT_ADS = [
   }
 ];
 
-function getVerticalIcon(verticalId) {
-  const map = {
-    automotriz: Car,
-    belleza: HeartPulse,
-    medico: Stethoscope,
-    'bienes-raices': Building2,
-    hogar: Home,
-    electronica: Cpu,
-    'ropa-zapatos': Shirt,
-    mascotas: PawPrint,
-    licores: Wine,
-    entretenimiento: Ticket,
-    'hoteles-hospedaje': Hotel,
-    'restaurantes-comida-rapida': Utensils,
-    turismo: Compass,
-    'viajes-taxi': Navigation,
-    'reciclaje-ecologia': Recycle
-  };
-  return map[verticalId] || LayoutGrid;
+const CATEGORY_STYLES = {
+  automotriz: {
+    Icon: Car,
+    iconBg: 'from-orange-500/25 to-amber-500/15 text-orange-400 border-orange-500/30'
+  },
+  belleza: {
+    Icon: HeartPulse,
+    iconBg: 'from-pink-500/25 to-rose-500/15 text-pink-400 border-pink-500/30'
+  },
+  medico: {
+    Icon: Stethoscope,
+    iconBg: 'from-cyan-500/25 to-sky-500/15 text-cyan-400 border-cyan-500/30'
+  },
+  'bienes-raices': {
+    Icon: Building2,
+    iconBg: 'from-amber-500/25 to-yellow-500/15 text-amber-300 border-amber-500/30'
+  },
+  hogar: {
+    Icon: Home,
+    iconBg: 'from-emerald-500/25 to-teal-500/15 text-emerald-400 border-emerald-500/30'
+  },
+  electronica: {
+    Icon: Cpu,
+    iconBg: 'from-indigo-500/25 to-blue-500/15 text-indigo-400 border-indigo-500/30'
+  },
+  'ropa-zapatos': {
+    Icon: Shirt,
+    iconBg: 'from-fuchsia-500/25 to-purple-500/15 text-fuchsia-400 border-fuchsia-500/30'
+  },
+  mascotas: {
+    Icon: PawPrint,
+    iconBg: 'from-lime-500/25 to-green-500/15 text-lime-400 border-lime-500/30'
+  },
+  licores: {
+    Icon: Wine,
+    iconBg: 'from-red-500/25 to-orange-500/15 text-red-400 border-red-500/30'
+  },
+  entretenimiento: {
+    Icon: Ticket,
+    iconBg: 'from-violet-500/25 to-fuchsia-500/15 text-violet-400 border-violet-500/30'
+  },
+  'hoteles-hospedaje': {
+    Icon: Hotel,
+    iconBg: 'from-sky-500/25 to-indigo-500/15 text-sky-300 border-sky-500/30'
+  },
+  'restaurantes-comida-rapida': {
+    Icon: Utensils,
+    iconBg: 'from-orange-500/25 to-red-500/15 text-amber-400 border-orange-500/30'
+  },
+  turismo: {
+    Icon: Compass,
+    iconBg: 'from-teal-500/25 to-cyan-500/15 text-teal-300 border-teal-500/30'
+  },
+  'viajes-taxi': {
+    Icon: Navigation,
+    iconBg: 'from-yellow-500/25 to-amber-500/15 text-yellow-300 border-yellow-500/30'
+  },
+  'reciclaje-ecologia': {
+    Icon: Recycle,
+    iconBg: 'from-green-500/25 to-emerald-500/15 text-green-400 border-green-500/30'
+  }
+};
+
+function getCategoryStyle(verticalId) {
+  return (
+    CATEGORY_STYLES[verticalId] || {
+      Icon: LayoutGrid,
+      iconBg: 'from-zinc-700/40 to-zinc-800/40 text-zinc-200 border-zinc-700'
+    }
+  );
 }
 
 function safeLoad(key, fallback) {
@@ -145,10 +197,10 @@ export default function App() {
     safeLoad(STORAGE_KEYS.orders, [])
   );
 
-  // --- NAVEGACIÓN Y MENÚ DE CATEGORÍAS A PANTALLA COMPLETA ---
+  // --- NAVEGACIÓN Y CAJÓN DE APLICACIONES ---
   const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'social' | 'cart' | 'profile' | 'admin'
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
-  const [expandedVerticalId, setExpandedVerticalId] = useState(null);
+  const [drawerSubVerticalId, setDrawerSubVerticalId] = useState(null);
   const [selectedVertical, setSelectedVertical] = useState('all');
   const [selectedSubcategory, setSelectedSubcategory] = useState('all');
   const [selectedAllyFilter, setSelectedAllyFilter] = useState('all');
@@ -207,6 +259,11 @@ export default function App() {
   const activeVerticalObj = useMemo(
     () => VERTICALS.find((v) => v.id === selectedVertical) || null,
     [selectedVertical]
+  );
+
+  const drawerVerticalObj = useMemo(
+    () => VERTICALS.find((v) => v.id === drawerSubVerticalId) || null,
+    [drawerSubVerticalId]
   );
 
   const activeAds = useMemo(() => ads.filter((a) => a.active !== false), [ads]);
@@ -540,6 +597,14 @@ export default function App() {
     });
   };
 
+  const selectVerticalFromDrawer = (verticalId, sub = 'all') => {
+    setSelectedVertical(verticalId);
+    setSelectedSubcategory(sub);
+    setDrawerSubVerticalId(null);
+    setCategoryMenuOpen(false);
+    setActiveTab('catalog');
+  };
+
   const detailPhotos = useMemo(() => {
     if (!detailItem) return [];
     return Array.isArray(detailItem.images) && detailItem.images.length > 0
@@ -548,13 +613,13 @@ export default function App() {
   }, [detailItem]);
 
   return (
-    <div className="min-h-screen bg-[#0A0A0C] text-zinc-100 pb-28">
+    <div className="min-h-screen bg-[#09090B] text-zinc-100 pb-28 antialiased">
       {toast && (
         <div
-          className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl text-xs font-extrabold shadow-xl border ${
+          className={`fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl border backdrop-blur-md transition-all ${
             toast.type === 'error'
-              ? 'bg-red-950/95 border-red-500/50 text-red-200'
-              : 'bg-zinc-900/95 border-orange-500/50 text-white'
+              ? 'bg-red-950/90 border-red-500/40 text-red-200'
+              : 'bg-zinc-900/90 border-orange-500/40 text-white'
           }`}
         >
           {toast.message}
@@ -562,13 +627,13 @@ export default function App() {
       )}
 
       {launchAd && (
-        <div className="bg-orange-500 text-zinc-950 px-4 py-1.5 text-center text-[11px] font-black">
+        <div className="bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 text-zinc-950 px-4 py-1.5 text-center text-[11px] font-black tracking-wide">
           {launchAd.launchNote}
         </div>
       )}
 
-      {/* Encabezado limpio */}
-      <header className="sticky top-0 z-30 bg-[#0A0A0C]/90 backdrop-blur-md border-b border-zinc-800/80">
+      {/* Encabezado moderno translúcido */}
+      <header className="sticky top-0 z-30 bg-[#09090B]/80 backdrop-blur-xl border-b border-zinc-800/70">
         <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div
             onClick={() => {
@@ -577,22 +642,27 @@ export default function App() {
               setSelectedSubcategory('all');
               setSelectedAllyFilter('all');
             }}
-            className="cursor-pointer flex items-center gap-2"
+            className="cursor-pointer flex items-center gap-2.5"
           >
-            <span className="text-lg font-black tracking-tight text-white">
-              {settings.brandName}
-            </span>
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
-              ✓ Calidad
-            </span>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-zinc-950 font-black text-sm shadow-lg shadow-orange-500/20">
+              Á
+            </div>
+            <div>
+              <span className="text-base font-black tracking-tight text-white leading-none block">
+                {settings.brandName}
+              </span>
+              <span className="text-[10px] text-zinc-400 leading-tight block">
+                {settings.tagline}
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <a
               href={`https://wa.me/${settings.whatsappPhone}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2 rounded-xl bg-[#141418] border border-zinc-800 text-emerald-400"
+              className="p-2.5 rounded-2xl bg-[#131317] hover:bg-zinc-800 border border-zinc-800/90 text-emerald-400 transition"
               title="WhatsApp"
             >
               <MessageCircle className="w-4 h-4" />
@@ -600,12 +670,12 @@ export default function App() {
 
             <button
               onClick={() => setActiveTab('cart')}
-              className="relative p-2 rounded-xl bg-[#141418] border border-zinc-800 text-white"
+              className="relative p-2.5 rounded-2xl bg-[#131317] hover:bg-zinc-800 border border-zinc-800/90 text-white transition"
               title="Pedido"
             >
               <ShoppingBag className="w-4 h-4 text-orange-400" />
               {cart.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-orange-500 text-white text-[10px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-orange-500 text-white text-[10px] font-black flex items-center justify-center shadow">
                   {cart.reduce((acc, c) => acc + c.qty, 0)}
                 </span>
               )}
@@ -616,20 +686,19 @@ export default function App() {
 
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
         {/* =======================================================
-            PESTAÑA CATÁLOGO (LIMPIA Y FLUIDA)
+            PESTAÑA CATÁLOGO (MODERNA, LIMPIA Y FLUIDA)
         ======================================================= */}
         {activeTab === 'catalog' && (
           <div className="space-y-4">
-            {/* Buscador y Rol */}
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar..."
-                  className="w-full bg-[#141418] border border-zinc-800 rounded-2xl pl-9 pr-3 py-2 text-xs text-white outline-none focus:border-orange-500"
+                  placeholder="Buscar en el ecosistema..."
+                  className="w-full bg-[#131317] border border-zinc-800/90 rounded-2xl pl-9 pr-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-orange-500/70 transition"
                 />
               </div>
 
@@ -637,19 +706,18 @@ export default function App() {
                 onClick={() =>
                   setPriceRole((r) => (r === 'consumer' ? 'dealer' : 'consumer'))
                 }
-                className={`px-3 py-2 rounded-2xl text-[11px] font-extrabold border shrink-0 ${
+                className={`px-3.5 py-2.5 rounded-2xl text-[11px] font-extrabold border shrink-0 transition ${
                   priceRole === 'dealer'
-                    ? 'bg-amber-400 border-amber-400 text-zinc-950'
-                    : 'bg-[#141418] border-zinc-800 text-zinc-200'
+                    ? 'bg-amber-400 border-amber-400 text-zinc-950 shadow-md shadow-amber-400/15'
+                    : 'bg-[#131317] border-zinc-800/90 text-zinc-200 hover:border-zinc-700'
                 }`}
               >
                 {priceRole === 'dealer' ? 'Mayorista' : 'Particular'}
               </button>
             </div>
 
-            {/* Filtro activo si se eligió una categoría desde el menú */}
             {(selectedVertical !== 'all' || selectedAllyFilter !== 'all') && (
-              <div className="flex items-center justify-between bg-[#141418] border border-orange-500/30 rounded-2xl px-3.5 py-2 text-xs">
+              <div className="flex items-center justify-between bg-orange-500/10 border border-orange-500/30 rounded-2xl px-3.5 py-2 text-xs">
                 <span className="font-bold text-orange-300 truncate">
                   {activeVerticalObj ? activeVerticalObj.name : 'Aliado seleccionado'}
                   {selectedSubcategory !== 'all' ? ` • ${selectedSubcategory}` : ''}
@@ -660,41 +728,39 @@ export default function App() {
                     setSelectedSubcategory('all');
                     setSelectedAllyFilter('all');
                   }}
-                  className="text-[11px] font-extrabold text-zinc-300 underline ml-2 shrink-0"
+                  className="text-[11px] font-extrabold text-white bg-orange-500/20 px-2.5 py-1 rounded-xl ml-2 shrink-0"
                 >
-                  Limpiar
+                  Ver todo
                 </button>
               </div>
             )}
 
-            {/* Banner visual */}
             {activeAds[0]?.image && (
-              <div className="rounded-3xl overflow-hidden border border-zinc-800 bg-[#141418]">
+              <div className="rounded-3xl overflow-hidden border border-zinc-800/90 bg-[#131317] shadow-lg">
                 <img
                   src={activeAds[0].image}
                   alt={activeAds[0].title}
-                  className="w-full h-32 object-cover"
+                  className="w-full h-36 object-cover"
                 />
-                <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+                <div className="px-4 py-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-white truncate">
-                      {activeAds[0].title}
-                    </p>
-                    <p className="text-[11px] text-zinc-400 truncate">
+                    <span className="text-[10px] font-extrabold uppercase text-orange-400 block">
                       {activeAds[0].advertiser}
+                    </span>
+                    <p className="text-xs font-black text-white truncate">
+                      {activeAds[0].title}
                     </p>
                   </div>
                   <button
                     onClick={() => setCategoryMenuOpen(true)}
-                    className="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-400 text-[11px] font-extrabold shrink-0"
+                    className="px-3 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 text-[11px] font-extrabold shrink-0 transition"
                   >
-                    15 Secciones
+                    15 Categorías
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Fila compacta de aliados verificados */}
             <div className="flex gap-2 overflow-x-auto pb-1">
               {visibleAllies.map((ally) => {
                 const active = selectedAllyFilter === ally.id;
@@ -704,24 +770,23 @@ export default function App() {
                     onClick={() =>
                       setSelectedAllyFilter(active ? 'all' : ally.id)
                     }
-                    className={`px-3 py-2 rounded-2xl border text-left whitespace-nowrap transition ${
+                    className={`px-3.5 py-2 rounded-2xl border text-left whitespace-nowrap transition ${
                       active
-                        ? 'bg-orange-500 border-orange-500 text-white'
-                        : 'bg-[#141418] border-zinc-800 text-zinc-200'
+                        ? 'bg-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
+                        : 'bg-[#131317] border-zinc-800/90 text-zinc-200 hover:border-zinc-700'
                     }`}
                   >
                     <span className="text-xs font-extrabold block">
                       {ally.brandName}
                     </span>
                     <span className="text-[10px] opacity-75">
-                      {ally.shortName || ally.subcategory}
+                      ✓ Calidad ÁPEX
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Tarjetas de productos y servicios */}
             <div className="space-y-3">
               {filteredItems.map((item) => {
                 const ally = allies.find((a) => a.id === item.allyId);
@@ -738,7 +803,7 @@ export default function App() {
                       setDetailItem(item);
                       setDetailPhotoIdx(0);
                     }}
-                    className="bg-[#141418] border border-zinc-800 hover:border-orange-500/40 rounded-3xl p-3 flex gap-3 cursor-pointer transition"
+                    className="bg-[#131317] border border-zinc-800/90 hover:border-orange-500/40 rounded-3xl p-3 flex gap-3.5 cursor-pointer transition active:scale-[0.99]"
                   >
                     <div className="relative w-20 h-20 rounded-2xl overflow-hidden bg-zinc-900 shrink-0">
                       <img
@@ -747,18 +812,18 @@ export default function App() {
                         className="w-full h-full object-cover"
                       />
                       {photoCount > 1 && (
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-bold text-white">
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[9px] font-bold text-white">
                           {photoCount} fotos
                         </span>
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
-                        <span className="text-[10px] font-bold text-orange-400 block truncate">
+                        <span className="text-[10px] font-extrabold text-orange-400 block truncate">
                           {ally?.brandName || 'ÁPEX'}
                         </span>
-                        <h3 className="text-xs font-extrabold text-white line-clamp-1">
+                        <h3 className="text-xs font-extrabold text-white line-clamp-1 mt-0.5">
                           {item.name}
                         </h3>
                       </div>
@@ -778,7 +843,7 @@ export default function App() {
                             e.stopPropagation();
                             addToCart(item, 1);
                           }}
-                          className="px-3 py-1 rounded-xl bg-orange-500 text-white text-[11px] font-extrabold"
+                          className="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-extrabold transition"
                         >
                           + Pedir
                         </button>
@@ -811,7 +876,7 @@ export default function App() {
           <div className="space-y-4 text-xs">
             <h2 className="text-base font-black text-white">Tu Pedido</h2>
             {cart.length === 0 ? (
-              <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
+              <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
                 <p className="text-zinc-400">Tu carrito está vacío.</p>
                 <button
                   onClick={() => setActiveTab('catalog')}
@@ -826,7 +891,7 @@ export default function App() {
                   {cart.map(({ item, qty }) => (
                     <div
                       key={item.id}
-                      className="bg-[#141418] border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2"
+                      className="bg-[#131317] border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <h4 className="font-bold text-white truncate">{item.name}</h4>
@@ -837,20 +902,20 @@ export default function App() {
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => updateCartQty(item.id, -1)}
-                          className="p-1.5 rounded-lg bg-[#0A0A0C] text-white"
+                          className="p-1.5 rounded-lg bg-[#09090B] text-white"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
                         <span className="w-5 text-center font-black">{qty}</span>
                         <button
                           onClick={() => updateCartQty(item.id, 1)}
-                          className="p-1.5 rounded-lg bg-[#0A0A0C] text-white"
+                          className="p-1.5 rounded-lg bg-[#09090B] text-white"
                         >
                           <Plus className="w-3 h-3" />
                         </button>
                         <button
                           onClick={() => updateCartQty(item.id, -qty)}
-                          className="p-1.5 rounded-lg bg-[#0A0A0C] text-red-400"
+                          className="p-1.5 rounded-lg bg-[#09090B] text-red-400"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -859,7 +924,7 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-4 space-y-1.5">
+                <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-4 space-y-1.5">
                   <div className="flex justify-between">
                     <span className="text-zinc-400">Total USD</span>
                     <span className="font-black text-white">
@@ -884,7 +949,7 @@ export default function App() {
 
                 <form
                   onSubmit={handleConfirmOrder}
-                  className="bg-[#141418] border border-zinc-800 rounded-3xl p-4 space-y-2.5"
+                  className="bg-[#131317] border border-zinc-800 rounded-3xl p-4 space-y-2.5"
                 >
                   <input
                     type="text"
@@ -892,12 +957,12 @@ export default function App() {
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="Teléfono de contacto *"
-                    className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                   />
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                   >
                     <option value="Pago Móvil">Pago Móvil</option>
                     <option value="Transferencia">Transferencia</option>
@@ -908,14 +973,14 @@ export default function App() {
                     value={paymentRef}
                     onChange={(e) => setPaymentRef(e.target.value)}
                     placeholder="Referencia (opcional)"
-                    className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                   />
                   <input
                     type="text"
                     value={customerNotes}
                     onChange={(e) => setCustomerNotes(e.target.value)}
                     placeholder="Nota de entrega (opcional)"
-                    className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                    className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                   />
                   <button
                     type="submit"
@@ -932,7 +997,7 @@ export default function App() {
         {activeTab === 'profile' && (
           <div className="space-y-4 text-xs">
             {!currentUser ? (
-              <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
+              <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
                 <User className="w-8 h-8 text-orange-400 mx-auto" />
                 <h2 className="text-base font-black text-white">Tu Perfil ÁPEX</h2>
                 <div className="flex gap-2 justify-center">
@@ -951,7 +1016,7 @@ export default function App() {
                 </div>
               </div>
             ) : (
-              <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-4 space-y-3">
+              <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-4 space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
                     <h2 className="text-base font-black text-white">{currentUser.name}</h2>
@@ -959,12 +1024,12 @@ export default function App() {
                   </div>
                   <button
                     onClick={() => setCurrentUserId(null)}
-                    className="p-2 rounded-xl bg-[#0A0A0C] text-zinc-400"
+                    className="p-2 rounded-xl bg-[#09090B] text-zinc-400"
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="bg-[#0A0A0C] border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between">
+                <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3.5 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-zinc-400 block">Puntos ÁPEX</span>
                     <span className="text-xl font-black text-amber-400">
@@ -981,7 +1046,7 @@ export default function App() {
         {activeTab === 'admin' && (
           <div className="space-y-4 text-xs">
             {!adminUnlocked ? (
-              <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-6 space-y-3 text-center">
+              <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 space-y-3 text-center">
                 <ShieldCheck className="w-8 h-8 text-orange-400 mx-auto" />
                 <h2 className="text-base font-black text-white">Equipo Administrador ÁPEX</h2>
                 <input
@@ -989,7 +1054,7 @@ export default function App() {
                   value={adminPinInput}
                   onChange={(e) => setAdminPinInput(e.target.value)}
                   placeholder="PIN (2026)"
-                  className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-center text-white outline-none"
+                  className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-center text-white outline-none"
                 />
                 <button
                   onClick={() => {
@@ -1007,7 +1072,7 @@ export default function App() {
               </div>
             ) : (
               <>
-                <div className="flex gap-2 bg-[#141418] border border-zinc-800 p-1.5 rounded-2xl">
+                <div className="flex gap-2 bg-[#131317] border border-zinc-800 p-1.5 rounded-2xl">
                   <button
                     onClick={() => setAdminSubView('ecosystem')}
                     className={`flex-1 py-2 rounded-xl font-extrabold ${
@@ -1057,7 +1122,7 @@ export default function App() {
                     onToast={showToast}
                   />
                 ) : (
-                  <div className="bg-[#141418] border border-zinc-800 rounded-3xl p-4 space-y-3">
+                  <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-4 space-y-3">
                     <div>
                       <label className="text-[10px] text-zinc-400 block mb-1">WhatsApp</label>
                       <input
@@ -1066,7 +1131,7 @@ export default function App() {
                         onChange={(e) =>
                           setSettings({ ...settings, whatsappPhone: e.target.value })
                         }
-                        className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                        className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                       />
                     </div>
                     <div>
@@ -1081,7 +1146,7 @@ export default function App() {
                             exchangeRateBs: parseFloat(e.target.value) || 52
                           })
                         }
-                        className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                        className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                       />
                     </div>
                     <button
@@ -1099,104 +1164,132 @@ export default function App() {
       </main>
 
       {/* =======================================================
-          MENÚ DE CATEGORÍAS A PANTALLA COMPLETA (15 SECCIONES)
+          CAJÓN DE APLICACIONES A PANTALLA COMPLETA (ÍCONOS GRANDES)
       ======================================================= */}
       {categoryMenuOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0A0A0C] text-white flex flex-col">
-          <div className="px-4 py-3.5 border-b border-zinc-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <LayoutGrid className="w-4 h-4 text-orange-400" />
-              <span className="text-sm font-black">Categorías ÁPEX</span>
+        <div className="fixed inset-0 z-50 bg-[#09090B]/95 backdrop-blur-2xl text-white flex flex-col animate-in fade-in duration-200">
+          <div className="px-5 py-4 border-b border-zinc-800/80 flex items-center justify-between max-w-md w-full mx-auto">
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-orange-400 block">
+                Ecosistema ÁPEX
+              </span>
+              <h2 className="text-base font-black text-white">
+                {drawerVerticalObj ? drawerVerticalObj.name : 'Explorar Categorías'}
+              </h2>
             </div>
-            <button
-              onClick={() => setCategoryMenuOpen(false)}
-              className="p-2 rounded-xl bg-[#141418] border border-zinc-800 text-zinc-300 hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
+
+            <div className="flex items-center gap-2">
+              {drawerVerticalObj && (
+                <button
+                  onClick={() => setDrawerSubVerticalId(null)}
+                  className="px-3 py-1.5 rounded-xl bg-[#131317] border border-zinc-800 text-xs font-bold text-zinc-300 hover:text-white"
+                >
+                  Volver
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setDrawerSubVerticalId(null);
+                  setCategoryMenuOpen(false);
+                }}
+                className="p-2.5 rounded-2xl bg-[#131317] border border-zinc-800 text-zinc-300 hover:text-white transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2 max-w-md w-full mx-auto">
-            <button
-              onClick={() => {
-                setSelectedVertical('all');
-                setSelectedSubcategory('all');
-                setActiveTab('catalog');
-                setCategoryMenuOpen(false);
-              }}
-              className={`w-full px-4 py-3 rounded-2xl border flex items-center justify-between text-xs font-extrabold ${
-                selectedVertical === 'all'
-                  ? 'bg-orange-500 border-orange-500 text-white'
-                  : 'bg-[#141418] border-zinc-800 text-zinc-200'
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <LayoutGrid className="w-4 h-4" />
-                <span>Todas las secciones</span>
-              </span>
-            </button>
-
-            {VERTICALS.map((v) => {
-              const IconComp = getVerticalIcon(v.id);
-              const isExpanded = expandedVerticalId === v.id;
-              const isSelected = selectedVertical === v.id;
-
-              return (
-                <div
-                  key={v.id}
-                  className="bg-[#141418] border border-zinc-800 rounded-2xl overflow-hidden"
+          <div className="flex-1 overflow-y-auto px-5 py-5 max-w-md w-full mx-auto">
+            {drawerVerticalObj ? (
+              <div className="space-y-3">
+                <button
+                  onClick={() => selectVerticalFromDrawer(drawerVerticalObj.id, 'all')}
+                  className="w-full p-4 rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 text-zinc-950 font-black text-xs flex items-center justify-between shadow-lg shadow-orange-500/20"
                 >
-                  <div className="flex items-center justify-between px-4 py-3">
-                    <button
-                      onClick={() => {
-                        setSelectedVertical(v.id);
-                        setSelectedSubcategory('all');
-                        setActiveTab('catalog');
-                        setCategoryMenuOpen(false);
-                      }}
-                      className="flex items-center gap-3 text-left flex-1 min-w-0"
-                    >
-                      <IconComp
-                        className={`w-4 h-4 shrink-0 ${
-                          isSelected ? 'text-orange-400' : 'text-zinc-300'
-                        }`}
-                      />
-                      <span className="text-xs font-extrabold text-white truncate">
-                        {v.name}
-                      </span>
-                    </button>
+                  <span>Ver todo en {drawerVerticalObj.name}</span>
+                  <span>→</span>
+                </button>
 
+                <div className="grid grid-cols-1 gap-2 pt-1">
+                  {drawerVerticalObj.subcategories.map((sub) => (
                     <button
-                      onClick={() =>
-                        setExpandedVerticalId(isExpanded ? null : v.id)
-                      }
-                      className="text-[11px] font-bold text-zinc-400 hover:text-orange-400 px-2 py-1"
+                      key={sub}
+                      onClick={() => selectVerticalFromDrawer(drawerVerticalObj.id, sub)}
+                      className="w-full px-4 py-3.5 rounded-2xl bg-[#131317] hover:bg-zinc-800/80 border border-zinc-800/90 text-left text-xs font-extrabold text-zinc-100 flex items-center justify-between transition"
                     >
-                      {isExpanded ? '−' : '+'}
+                      <span>{sub}</span>
+                      <span className="text-orange-400">›</span>
                     </button>
-                  </div>
-
-                  {isExpanded && (
-                    <div className="px-4 pb-3 pt-1 border-t border-zinc-800/70 flex flex-wrap gap-1.5">
-                      {v.subcategories.map((sub) => (
-                        <button
-                          key={sub}
-                          onClick={() => {
-                            setSelectedVertical(v.id);
-                            setSelectedSubcategory(sub);
-                            setActiveTab('catalog');
-                            setCategoryMenuOpen(false);
-                          }}
-                          className="px-2.5 py-1 rounded-xl bg-[#0A0A0C] border border-zinc-800 text-[11px] font-semibold text-zinc-200 hover:border-orange-500"
-                        >
-                          {sub}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <button
+                  onClick={() => selectVerticalFromDrawer('all', 'all')}
+                  className={`w-full px-4 py-3 rounded-2xl border flex items-center justify-between text-xs font-extrabold transition ${
+                    selectedVertical === 'all'
+                      ? 'bg-orange-500/15 border-orange-500/50 text-orange-300'
+                      : 'bg-[#131317] border-zinc-800/90 text-zinc-300 hover:border-zinc-700'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <LayoutGrid className="w-4 h-4 text-orange-400" />
+                    <span>Todas las secciones (15)</span>
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider opacity-75">
+                    Ver todo
+                  </span>
+                </button>
+
+                {/* Cuadrícula tipo cajón de aplicaciones con íconos grandes */}
+                <div className="grid grid-cols-3 gap-3">
+                  {VERTICALS.map((v) => {
+                    const { Icon, iconBg } = getCategoryStyle(v.id);
+                    const isSelected = selectedVertical === v.id;
+
+                    return (
+                      <div
+                        key={v.id}
+                        className={`group relative rounded-3xl p-3 border flex flex-col items-center text-center justify-between min-h-[116px] transition ${
+                          isSelected
+                            ? 'bg-[#18181F] border-orange-500 shadow-lg shadow-orange-500/10'
+                            : 'bg-[#131317] border-zinc-800/90 hover:border-zinc-700 hover:bg-[#17171D]'
+                        }`}
+                      >
+                        <button
+                          onClick={() => selectVerticalFromDrawer(v.id, 'all')}
+                          className="flex flex-col items-center gap-2 w-full flex-1 justify-center"
+                        >
+                          <div
+                            className={`w-12 h-12 rounded-2xl bg-gradient-to-br border flex items-center justify-center shadow-inner transition-transform group-hover:scale-105 ${iconBg}`}
+                          >
+                            <Icon className="w-6 h-6 stroke-[2]" />
+                          </div>
+                          <span className="text-[11px] font-extrabold text-white leading-tight line-clamp-2">
+                            {v.shortName || v.name}
+                          </span>
+                        </button>
+
+                        {v.subcategories?.length > 0 && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDrawerSubVerticalId(v.id);
+                            }}
+                            className="mt-1.5 inline-flex items-center gap-0.5 text-[9px] font-bold text-zinc-400 hover:text-orange-400"
+                            title="Ver subsecciones"
+                          >
+                            <span>Sub</span>
+                            <ChevronDown className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1211,7 +1304,7 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#141418] border border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3.5 text-xs"
+            className="bg-[#131317] border border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3.5 text-xs"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1222,7 +1315,7 @@ export default function App() {
               </div>
               <button
                 onClick={() => setDetailItem(null)}
-                className="p-1.5 rounded-xl bg-[#0A0A0C] text-zinc-400"
+                className="p-1.5 rounded-xl bg-[#09090B] text-zinc-400"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1263,7 +1356,7 @@ export default function App() {
               </span>
             </div>
 
-            <div className="bg-[#0A0A0C] border border-zinc-800 rounded-2xl p-3 space-y-1 text-[11px]">
+            <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-1 text-[11px]">
               <div className="flex justify-between">
                 <span className="text-zinc-400">Especificación</span>
                 <span className="text-white font-semibold">
@@ -1308,7 +1401,7 @@ export default function App() {
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleAuthSubmit}
-            className="bg-[#141418] border border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-3 text-xs"
+            className="bg-[#131317] border border-zinc-800 rounded-3xl w-full max-w-sm p-5 space-y-3 text-xs"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-white">
@@ -1330,7 +1423,7 @@ export default function App() {
                 value={authForm.name}
                 onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
                 placeholder="Nombre completo *"
-                className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
               />
             )}
 
@@ -1340,7 +1433,7 @@ export default function App() {
               value={authForm.email}
               onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
               placeholder="Correo *"
-              className="w-full bg-[#0A0A0C] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+              className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
             />
 
             <button
@@ -1355,20 +1448,23 @@ export default function App() {
 
       {/* BOTÓN FLOTANTE DE CATEGORÍAS ABAJO A LA IZQUIERDA */}
       <button
-        onClick={() => setCategoryMenuOpen(true)}
-        className="fixed bottom-16 left-4 z-40 px-3.5 py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white shadow-xl flex items-center gap-2 text-xs font-black transition"
+        onClick={() => {
+          setDrawerSubVerticalId(null);
+          setCategoryMenuOpen(true);
+        }}
+        className="fixed bottom-16 left-4 z-40 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-zinc-950 shadow-xl shadow-orange-500/25 flex items-center gap-2 text-xs font-black transition active:scale-95"
       >
-        <LayoutGrid className="w-4 h-4" />
+        <LayoutGrid className="w-4 h-4 stroke-[2.3]" />
         <span>Categorías</span>
       </button>
 
       {/* BARRA INFERIOR PRINCIPAL */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0A0A0C]/95 backdrop-blur-md border-t border-zinc-800">
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#09090B]/90 backdrop-blur-xl border-t border-zinc-800/80">
         <div className="max-w-md mx-auto grid grid-cols-4 px-2 py-1.5 text-[10px] font-extrabold">
           <button
             onClick={() => setActiveTab('catalog')}
-            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 ${
-              activeTab === 'catalog' ? 'text-orange-400' : 'text-zinc-500'
+            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 transition ${
+              activeTab === 'catalog' ? 'text-orange-400' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -1377,8 +1473,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab('social')}
-            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 ${
-              activeTab === 'social' ? 'text-orange-400' : 'text-zinc-500'
+            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 transition ${
+              activeTab === 'social' ? 'text-orange-400' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -1387,8 +1483,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab('profile')}
-            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 ${
-              activeTab === 'profile' ? 'text-orange-400' : 'text-zinc-500'
+            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 transition ${
+              activeTab === 'profile' ? 'text-orange-400' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <User className="w-4 h-4" />
@@ -1397,8 +1493,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab('admin')}
-            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 ${
-              activeTab === 'admin' ? 'text-orange-400' : 'text-zinc-500'
+            className={`py-1.5 rounded-xl flex flex-col items-center gap-0.5 transition ${
+              activeTab === 'admin' ? 'text-orange-400' : 'text-zinc-500 hover:text-zinc-300'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
