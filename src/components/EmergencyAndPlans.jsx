@@ -35,13 +35,13 @@ export const INITIAL_DESTINATIONS = [
     city: 'Maracay',
     category: 'Playa y Montaña',
     description:
-      'Ruta costera, posadas verificadas y planes de fin de semana con respaldo APEX.',
+      'Ruta costera, posadas verificadas y planes de fin de semana con respaldo ÁPEX.',
     agencyPackages: [
       {
-        agency: 'Turismo APEX',
+        agency: 'Turismo ÁPEX',
         title: 'Full Day Choroni + Transporte',
         price: '$25',
-        promo: 'Incluye puntos APEX'
+        promo: 'Incluye puntos ÁPEX'
       }
     ]
   },
@@ -53,7 +53,7 @@ export const INITIAL_DESTINATIONS = [
     description: 'Miradores, gastronomía local y rutas de fin de semana.',
     agencyPackages: [
       {
-        agency: 'Rutas APEX',
+        agency: 'Rutas ÁPEX',
         title: 'Ruta Colonia Tovar',
         price: '$20',
         promo: 'Aliados verificados'
@@ -90,19 +90,19 @@ export const EMERGENCY_TYPES = [
     shortDesc: 'Grúa o auxilio vial afiliado más cercano a tu ubicación',
     placeholder: 'Indica vehículo, falla o si necesitas grúa de plataforma/arrastre...',
     requiresLocation: true,
-    policyNote: 'Cubierto con Póliza APEX • Asignación a la grúa afiliada más cercana.',
+    policyNote: 'Cubierto con Póliza ÁPEX • Asignación a la grúa afiliada más cercana.',
     Icon: Truck,
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
   },
   {
     id: 'veterinaria-emergencia',
     label: 'Veterinaria de emergencia',
-    shortDesc: 'Solo mascotas registradas en tu Póliza APEX',
+    shortDesc: 'Solo mascotas registradas en tu Póliza ÁPEX',
     placeholder: 'Describe el síntoma o emergencia de tu mascota registrada...',
     requiresLocation: true,
     requiresRegisteredPet: true,
     policyNote:
-      'Válido únicamente para animales domésticos registrados al comprar/activar tu Póliza APEX.',
+      'Válido únicamente para animales domésticos registrados al comprar/activar tu Póliza ÁPEX.',
     Icon: HeartPulse,
     badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
   },
@@ -216,7 +216,7 @@ export function EmergencyModal({
 
     if (selectedType.requiresRegisteredPet) {
       if (!hasActivePolicy) {
-        onToast?.('Activa tu Póliza APEX en Perfil para veterinaria de emergencia', 'error');
+        onToast?.('Activa tu Póliza ÁPEX en Perfil para veterinaria de emergencia', 'error');
         return;
       }
       if (!selectedPetId) {
@@ -236,7 +236,7 @@ export function EmergencyModal({
       city: selectedCity?.name || 'Venezuela',
       emergencyType: selectedType.label,
       detail: `${detail.trim()}${petLabel}${locLabel}`,
-      nearestAllyName: nearbyAlly?.brandName || 'Red de Respuesta APEX',
+      nearestAllyName: nearbyAlly?.brandName || 'Red de Respuesta ÁPEX',
       createdAt: new Date().toLocaleTimeString('es-VE', {
         hour: '2-digit',
         minute: '2-digit'
@@ -378,11 +378,11 @@ export function EmergencyModal({
             {selectedType.requiresRegisteredPet && (
               <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2">
                 <span className="text-[10px] font-extrabold uppercase text-cyan-400 block">
-                  Mascota registrada en tu Póliza APEX *
+                  Mascota registrada en tu Póliza ÁPEX *
                 </span>
                 {!hasActivePolicy ? (
                   <p className="text-[11px] text-amber-300">
-                    No tienes una Póliza APEX activa en tu perfil. Actívala en la pestaña{' '}
+                    No tienes una Póliza ÁPEX activa en tu perfil. Actívala en la pestaña{' '}
                     <strong>Perfil</strong> y registra a tu mascota.
                   </p>
                 ) : registeredPets.length === 0 ? (
@@ -533,3 +533,4 @@ export function WhereToGoView({
     </div>
   );
 }
+0
