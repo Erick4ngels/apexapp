@@ -192,9 +192,9 @@ function getCategoryStyle(verticalId) {
 function ApexOrangeLogo({ size = 'md' }) {
   const boxClass =
     size === 'lg'
-      ? 'w-16 h-16 rounded-2xl shadow-2xl shadow-orange-500/35 border border-orange-400/50'
+      ? 'w-24 h-24 rounded-3xl shadow-2xl shadow-orange-500/35 border border-orange-400/50'
       : 'w-9 h-9 rounded-xl shadow-lg shadow-orange-500/30 border border-orange-400/40';
-  const svgClass = size === 'lg' ? 'w-9 h-9' : 'w-5 h-5';
+  const svgClass = size === 'lg' ? 'w-14 h-14' : 'w-5 h-5';
 
   return (
     <div
@@ -891,14 +891,9 @@ export default function App() {
       >
         <div className="flex flex-col items-center gap-3">
           <ApexOrangeLogo size="lg" />
-          <div className="text-center">
-            <span className="text-xl font-black tracking-tight text-white block">
-              {settings.brandName}
-            </span>
-            <span className="text-[11px] font-bold text-orange-400 block">
-              Calidad Total • Venezuela
-            </span>
-          </div>
+          <span className="text-2xl font-black tracking-tight text-white">
+            {settings.brandName}
+          </span>
         </div>
       </div>
     );
