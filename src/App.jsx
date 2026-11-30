@@ -72,7 +72,7 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_SETTINGS = {
-  brandName: 'ÁPEX',
+  brandName: 'APEX',
   tagline: 'Ecosistema de Calidad Total • Venezuela',
   whatsappPhone: '584141470773',
   exchangeRateBs: 52.0,
@@ -86,13 +86,13 @@ const DEFAULT_ADS = [
     advertiser: 'Megafreeze Venezuela',
     tag: 'Aliado Oficial',
     title: 'Red Interdependiente de Calidad Total',
-    description: 'Tiendas, clínicas, talleres y profesionales respaldados por ÁPEX.',
+    description: 'Tiendas, clínicas, talleres y profesionales respaldados por APEX.',
     image:
       'https://images.unsplash.com/photo-1635437536607-b8572f443763?auto=format&fit=crop&w=1000&q=80',
     ctaText: 'Ver Aliado',
     targetSection: 'allies',
     isLaunch: true,
-    launchNote: 'ÁPEX Venezuela: Calidad verificada + puntos por consumo y reciclaje',
+    launchNote: 'APEX Venezuela: Calidad verificada + puntos por consumo y reciclaje',
     active: true
   }
 ];
@@ -189,6 +189,42 @@ function getCategoryStyle(verticalId) {
   );
 }
 
+function ApexOrangeLogo({ size = 'md' }) {
+  const boxClass =
+    size === 'xl'
+      ? 'w-28 h-28 rounded-[2rem] shadow-2xl shadow-orange-500/40 border border-orange-400/50'
+      : size === 'lg'
+      ? 'w-20 h-20 rounded-3xl shadow-2xl shadow-orange-500/35 border border-orange-400/50'
+      : 'w-9 h-9 rounded-xl shadow-lg shadow-orange-500/30 border border-orange-400/40';
+  const svgClass =
+    size === 'xl' ? 'w-16 h-16' : size === 'lg' ? 'w-11 h-11' : 'w-5 h-5';
+
+  return (
+    <div
+      className={`${boxClass} bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shrink-0`}
+    >
+      <svg
+        viewBox="0 0 32 32"
+        className={svgClass}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M16 5L26.5 25.5H20.8L16 15.8L11.2 25.5H5.5L16 5Z"
+          fill="#09090B"
+        />
+        <path
+          d="M11.5 20.5H20.5"
+          stroke="#09090B"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 function safeLoad(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -252,6 +288,7 @@ export default function App() {
     safeLoad(STORAGE_KEYS.proRequests, [])
   );
 
+  const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState('catalog');
   const [selectedCity, setSelectedCity] = useState(VENEZUELA_CITIES[0]);
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
@@ -296,6 +333,13 @@ export default function App() {
   const [adminPinInput, setAdminPinInput] = useState('');
   const [adminSubView, setAdminSubView] = useState('ecosystem');
   const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     try {
@@ -480,10 +524,10 @@ export default function App() {
     const newOrder = {
       id: orderId,
       userId: currentUser?.id || 'guest',
-      customerName: currentUser?.name || 'Cliente ÁPEX',
+      customerName: currentUser?.name || 'Cliente APEX',
       customerPhone: customerPhone.trim() || 'No indicado',
       allyId: allyObj?.id || null,
-      allyName: allyObj?.brandName || 'Ecosistema ÁPEX',
+      allyName: allyObj?.brandName || 'Ecosistema APEX',
       itemsSummary: summaryText,
       total: cartTotals.subtotal,
       totalBs: cartTotals.totalBs,
@@ -630,7 +674,7 @@ export default function App() {
       trainingAndExperience: '',
       apexSuppliersCommitment: ''
     });
-    showToast(`Solicitud ${req.id} enviada al Equipo de Calidad Total ÁPEX`);
+    showToast(`Solicitud ${req.id} enviada al Equipo de Calidad Total APEX`);
   };
 
   const handleApproveProRequest = (req) => {
@@ -647,8 +691,8 @@ export default function App() {
       subcategory: req.subcategory,
       specialtyRole:
         req.profileKind === 'professional'
-          ? 'Profesional Independiente Verificado ÁPEX'
-          : 'Tienda / Comercio Certificado ÁPEX',
+          ? 'Profesional Independiente Verificado APEX'
+          : 'Tienda / Comercio Certificado APEX',
       city: req.city,
       bio: `${req.trainingAndExperience}. Herramientas y EPP verificados: ${req.toolsAndEpp}.`,
       logoUrl:
@@ -659,7 +703,7 @@ export default function App() {
       email: 'verificado@apex.com',
       status: 'approved',
       qualityApproved: true,
-      b2bSuppliers: [req.apexSuppliersCommitment || 'Seguridad Industrial ÁPEX'],
+      b2bSuppliers: [req.apexSuppliersCommitment || 'Seguridad Industrial APEX'],
       b2bServicesOffered: req.trainingAndExperience,
       ecoRecyclingEnabled: true,
       qualityAudit: {
@@ -758,7 +802,7 @@ export default function App() {
           : u
       )
     );
-    showToast('Entrega en Contenedor / Punto Ecológico ÁPEX registrada (+30 pts)');
+    showToast('Entrega en Contenedor / Punto Ecológico APEX registrada (+30 pts)');
   };
 
   const handleRatePlaceForPoints = ({ targetName, stars }) => {
@@ -842,6 +886,27 @@ export default function App() {
       : ['https://images.unsplash.com/photo-1635437536607-b8572f443763?auto=format&fit=crop&w=800&q=80'];
   }, [detailItem]);
 
+  if (showSplash) {
+    return (
+      <div
+        onClick={() => setShowSplash(false)}
+        className="min-h-screen bg-[#09090B] text-white flex flex-col items-center justify-center p-6 cursor-pointer select-none"
+      >
+        <div className="flex flex-col items-center gap-4">
+          <ApexOrangeLogo size="xl" />
+          <div className="text-center">
+            <span className="text-3xl font-black tracking-tight text-white block">
+              {settings.brandName}
+            </span>
+            <span className="text-xs font-bold text-orange-400 block mt-1">
+              Calidad Total • Venezuela
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 pb-28 antialiased">
       {toast && (
@@ -871,16 +936,14 @@ export default function App() {
               setSelectedSubcategory('all');
               setSelectedAllyFilter('all');
             }}
-            className="cursor-pointer flex items-center gap-2"
+            className="cursor-pointer flex items-center gap-2.5"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-zinc-950 font-black text-sm shadow-lg shadow-orange-500/20">
-              Á
-            </div>
+            <ApexOrangeLogo />
             <div>
               <span className="text-base font-black tracking-tight text-white leading-none block">
                 {settings.brandName}
               </span>
-              <span className="text-[10px] text-emerald-400 font-bold leading-tight block">
+              <span className="text-[10px] text-orange-400 font-bold leading-tight block">
                 ✓ Calidad Total
               </span>
             </div>
@@ -984,7 +1047,7 @@ export default function App() {
                     Reciclar (+30 pts)
                   </span>
                   <span className="text-[10px] text-emerald-300 block truncate">
-                    Contenedores ÁPEX
+                    Contenedores APEX
                   </span>
                 </div>
               </button>
@@ -1148,7 +1211,7 @@ export default function App() {
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div>
                         <span className="text-[10px] font-extrabold text-orange-400 block truncate">
-                          {ally?.brandName || 'ÁPEX'} • {item.subcategory}
+                          {ally?.brandName || 'APEX'} • {item.subcategory}
                         </span>
                         <h3 className="text-xs font-extrabold text-white line-clamp-1 mt-0.5">
                           {item.name}
@@ -1198,7 +1261,7 @@ export default function App() {
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
                     <strong className="text-white">
-                      Asistente IA de Turismo ÁPEX • {tourismAiDest.title}
+                      Asistente IA de Turismo APEX • {tourismAiDest.title}
                     </strong>
                   </div>
                   <button
@@ -1210,7 +1273,7 @@ export default function App() {
                 </div>
                 <p className="text-[11px] text-zinc-300 leading-relaxed">
                   Hemos conectado este destino con la categoría <strong>Turismo</strong>.
-                  Paquetes con respaldo ÁPEX disponibles:{' '}
+                  Paquetes con respaldo APEX disponibles:{' '}
                   {(tourismAiDest.agencyPackages || [])
                     .map((p) => `${p.agency}: ${p.title} (${p.price} — ${p.promo})`)
                     .join(' | ')}
@@ -1218,7 +1281,7 @@ export default function App() {
                 <div className="flex gap-2">
                   <a
                     href={`https://wa.me/${settings.whatsappPhone}?text=${encodeURIComponent(
-                      `Hola IA Turismo ÁPEX, quiero cotizar el paquete de agencia para: ${tourismAiDest.title} saliendo desde ${selectedCity.name}.`
+                      `Hola IA Turismo APEX, quiero cotizar el paquete de agencia para: ${tourismAiDest.title} saliendo desde ${selectedCity.name}.`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1263,7 +1326,7 @@ export default function App() {
 
         {activeTab === 'cart' && (
           <div className="space-y-4 text-xs">
-            <h2 className="text-base font-black text-white">Tu Pedido Protegido ÁPEX</h2>
+            <h2 className="text-base font-black text-white">Tu Pedido Protegido APEX</h2>
             {cart.length === 0 ? (
               <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
                 <p className="text-zinc-400">Tu carrito está vacío.</p>
@@ -1388,7 +1451,7 @@ export default function App() {
             {!currentUser ? (
               <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 text-center space-y-3">
                 <User className="w-8 h-8 text-orange-400 mx-auto" />
-                <h2 className="text-base font-black text-white">Doble Perfil ÁPEX</h2>
+                <h2 className="text-base font-black text-white">Doble Perfil APEX</h2>
                 <p className="text-[11px] text-zinc-400">
                   Crea tu Perfil Consumidor con QR único y redes sociales, o solicita tu
                   Perfil Verificado como Tienda o Profesional Independiente.
@@ -1442,7 +1505,7 @@ export default function App() {
                     <div className="flex items-start justify-between">
                       <div>
                         <span className="text-[10px] font-extrabold uppercase text-orange-400">
-                          Consumidor Protegido ÁPEX
+                          Consumidor Protegido APEX
                         </span>
                         <h2 className="text-base font-black text-white">{currentUser.name}</h2>
                         <p className="text-zinc-400">{currentUser.handle}</p>
@@ -1474,7 +1537,7 @@ export default function App() {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <span className="text-[10px] font-extrabold uppercase text-emerald-400 block">
-                            Póliza Opcional ÁPEX
+                            Póliza Opcional APEX
                           </span>
                           <strong className="text-white text-xs block">
                             Médica, Ambulancia, Grúa y Veterinaria
@@ -1500,8 +1563,8 @@ export default function App() {
                             );
                             showToast(
                               nextActive
-                                ? 'Póliza ÁPEX activada'
-                                : 'Póliza ÁPEX desactivada'
+                                ? 'Póliza APEX activada'
+                                : 'Póliza APEX desactivada'
                             );
                           }}
                           className={`px-3 py-1.5 rounded-xl font-black text-[11px] shrink-0 ${
@@ -1600,7 +1663,7 @@ export default function App() {
                               );
                               setPetNameInput('');
                               setPetSpeciesInput('');
-                              showToast(`${cleanPetName} registrada en tu Póliza ÁPEX`);
+                              showToast(`${cleanPetName} registrada en tu Póliza APEX`);
                             }}
                             className="w-full py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-extrabold text-[11px]"
                           >
@@ -1612,7 +1675,7 @@ export default function App() {
 
                     <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2">
                       <span className="text-[10px] font-extrabold uppercase text-zinc-400 block">
-                        Redes Sociales en tu QR Único ÁPEX
+                        Redes Sociales en tu QR Único APEX
                       </span>
                       <input
                         type="text"
@@ -1668,7 +1731,7 @@ export default function App() {
                   <div className="bg-[#131317] border border-emerald-500/40 rounded-3xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
-                        ✓ PERFIL VERIFICADO POR CALIDAD TOTAL ÁPEX
+                        ✓ PERFIL VERIFICADO POR CALIDAD TOTAL APEX
                       </span>
                       <Award className="w-5 h-5 text-emerald-400" />
                     </div>
@@ -1697,7 +1760,7 @@ export default function App() {
                   >
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-emerald-400 block">
-                        Auditoría de Calidad Total ÁPEX
+                        Auditoría de Calidad Total APEX
                       </span>
                       <h3 className="text-sm font-black text-white mt-0.5">
                         Solicitar Perfil Profesional o Tienda Verificada
@@ -1705,7 +1768,7 @@ export default function App() {
                       <p className="text-[11px] text-zinc-400 mt-1">
                         Para prestar servicios o afiliar tu tienda, nuestro equipo verificará
                         tus herramientas, EPP, capacitación y abastecimiento dentro de la red
-                        ÁPEX.
+                        APEX.
                       </p>
                     </div>
 
@@ -1817,7 +1880,7 @@ export default function App() {
                           apexSuppliersCommitment: e.target.value
                         })
                       }
-                      placeholder="Insumos/repuestos que abastecerás dentro de la red ÁPEX"
+                      placeholder="Insumos/repuestos que abastecerás dentro de la red APEX"
                       className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                     />
 
@@ -1825,7 +1888,7 @@ export default function App() {
                       type="submit"
                       className="w-full py-3 rounded-2xl bg-emerald-500 text-zinc-950 font-black"
                     >
-                      Solicitar Reunión y Verificación ÁPEX
+                      Solicitar Reunión y Verificación APEX
                     </button>
                   </form>
                 )}
@@ -1839,7 +1902,7 @@ export default function App() {
             {!adminUnlocked ? (
               <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-6 space-y-3 text-center">
                 <ShieldCheck className="w-8 h-8 text-orange-400 mx-auto" />
-                <h2 className="text-base font-black text-white">Equipo Calidad Total ÁPEX</h2>
+                <h2 className="text-base font-black text-white">Equipo Calidad Total APEX</h2>
                 <input
                   type="password"
                   value={adminPinInput}
@@ -1937,7 +2000,7 @@ export default function App() {
                               onClick={() => handleApproveProRequest(req)}
                               className="w-full py-2 rounded-xl bg-emerald-500 text-zinc-950 font-black"
                             >
-                              Aprobar Entrevista, Herramientas y Sello ÁPEX
+                              Aprobar Entrevista, Herramientas y Sello APEX
                             </button>
                           )}
                         </div>
@@ -2021,7 +2084,7 @@ export default function App() {
           <div className="px-5 py-4 border-b border-zinc-800/80 flex items-center justify-between max-w-md w-full mx-auto">
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-widest text-orange-400 block">
-                Ecosistema Interdependiente ÁPEX
+                Ecosistema Interdependiente APEX
               </span>
               <h2 className="text-base font-black text-white">Explorar Categorías (20)</h2>
             </div>
@@ -2094,7 +2157,7 @@ export default function App() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-extrabold text-emerald-400">
-                  ✓ Sello Calidad Total ÁPEX
+                  ✓ Sello Calidad Total APEX
                 </span>
                 <h3 className="text-sm font-black text-white mt-0.5">{detailItem.name}</h3>
               </div>
@@ -2151,7 +2214,7 @@ export default function App() {
               <div className="flex justify-between">
                 <span className="text-zinc-400">Norma / Respaldo</span>
                 <span className="text-emerald-400 font-semibold">
-                  {detailItem.techSpecs?.normOrCert || 'Verificado ÁPEX'}
+                  {detailItem.techSpecs?.normOrCert || 'Verificado APEX'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -2195,7 +2258,7 @@ export default function App() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-black text-white">
-                {authModalMode === 'login' ? 'Entrar a ÁPEX' : 'Crear Perfil Consumidor'}
+                {authModalMode === 'login' ? 'Entrar a APEX' : 'Crear Perfil Consumidor'}
               </h3>
               <button
                 type="button"
