@@ -1,5 +1,21 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Compass, MapPin, Star, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Compass,
+  MapPin,
+  Star,
+  X,
+  Ambulance,
+  Truck,
+  PawPrint,
+  Wrench,
+  MessageSquareWarning,
+  ArrowLeft,
+  Stethoscope,
+  HeartPulse,
+  Crosshair,
+  ShieldCheck
+} from 'lucide-react';
 
 export const VENEZUELA_CITIES = [
   { id: 'maracay', name: 'Maracay', state: 'Aragua' },
@@ -46,6 +62,78 @@ export const INITIAL_DESTINATIONS = [
   }
 ];
 
+export const EMERGENCY_TYPES = [
+  {
+    id: 'asistencia-medica',
+    label: 'Asistencia Médica de emergencia',
+    shortDesc: 'Primeros auxilios y clínica afiliada más cercana (con o sin seguro/dinero)',
+    placeholder: 'Describe síntomas, emergencia médica o condición del paciente...',
+    requiresLocation: true,
+    policyNote: 'Cobertura médica y primeros auxilios por red afiliada ÁPEX.',
+    Icon: Stethoscope,
+    badgeClass: 'bg-red-500/15 text-red-400 border-red-500/30'
+  },
+  {
+    id: 'ambulancia',
+    label: 'Ambulancia',
+    shortDesc: 'Traslado y unidad de ambulancia afiliada más cercana',
+    placeholder: 'Indica urgencia del traslado, estado del paciente y punto de acceso...',
+    requiresLocation: true,
+    policyNote: 'Despacho inmediato hacia clínica o unidad afiliada más cercana.',
+    Icon: Ambulance,
+    badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+  },
+  {
+    id: 'grua-asistencia-vial',
+    label: 'Grúa y asistencia vial',
+    shortDesc: 'Grúa o auxilio vial afiliado más cercano a tu ubicación',
+    placeholder: 'Indica vehículo, falla o si necesitas grúa de plataforma/arrastre...',
+    requiresLocation: true,
+    policyNote: 'Cubierto con Póliza ÁPEX activa • Asignación por cercanía.',
+    Icon: Truck,
+    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+  },
+  {
+    id: 'veterinaria-emergencia',
+    label: 'Veterinaria de emergencia',
+    shortDesc: 'Solo mascotas registradas en tu Póliza ÁPEX',
+    placeholder: 'Describe el síntoma o emergencia de tu mascota registrada...',
+    requiresLocation: true,
+    requiresRegisteredPet: true,
+    policyNote: 'Válido únicamente para animales domésticos registrados en tu póliza.',
+    Icon: HeartPulse,
+    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+  },
+  {
+    id: 'proteccion-animal',
+    label: 'Protección animal',
+    shortDesc: 'Reporte abierto sin póliza para atención de equipos cercanos',
+    placeholder: 'Indica ubicación, condición del animal y cómo pueden ayudar...',
+    requiresLocation: true,
+    policyNote: 'No requiere póliza: activa llamado a equipos y aliados cercanos.',
+    Icon: PawPrint,
+    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+  },
+  {
+    id: 'reportes-fallas',
+    label: 'Reportes de fallas',
+    shortDesc: 'Fallas técnicas, operativas o de servicio',
+    placeholder: 'Describe la falla detectada y dónde ocurrió...',
+    requiresLocation: false,
+    Icon: Wrench,
+    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+  },
+  {
+    id: 'reclamos',
+    label: 'Reclamos',
+    shortDesc: 'Seguimiento de pedidos, comercios o atención',
+    placeholder: 'Detalla tu reclamo o número de referencia...',
+    requiresLocation: false,
+    Icon: MessageSquareWarning,
+    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30'
+  }
+];
+
 export function EmergencyFloatingTrigger({ onOpen }) {
   return (
     <button
@@ -65,95 +153,297 @@ export function EmergencyModal({
   onClose,
   selectedCity,
   whatsappPhone,
+  allies = [],
+  currentUser = null,
   onSavePublicReport,
   reportsList = [],
   onToast
 }) {
+  const [selectedType, setSelectedType] = useState(null);
+  const [locationText, setLocationText] = useState('');
+  const [selectedPetId, setSelectedPetId] = useState('');
   const [detail, setDetail] = useState('');
 
   if (!open) return null;
 
+  const registeredPets = Array.isArray(currentUser?.policy?.pets)
+    ? currentUser.policy.pets
+    : [];
+  const hasActivePolicy = Boolean(currentUser?.policy?.active);
+
+  const nearbyAlly =
+    allies.find((a) => {
+      const cityNorm = (selectedCity?.name || '').toLowerCase();
+      return (a.city || '').toLowerCase().includes(cityNorm);
+    }) || allies[0] || null;
+
+  const handleClose = () => {
+    setSelectedType(null);
+    setLocationText('');
+    setSelectedPetId('');
+    setDetail('');
+    onClose?.();
+  };
+
+  const handleUseGPS = () => {
+    if (!navigator.geolocation) {
+      onToast?.('GPS no disponible en este dispositivo', 'error');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = `GPS ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+        setLocationText(coords);
+        onToast?.('Ubicación GPS capturada para asignar aliado más cercano');
+      },
+      () => {
+        onToast?.('Escribe tu dirección o punto de referencia manualmente', 'error');
+      }
+    );
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!detail.trim()) return;
+    if (!selectedType || !detail.trim()) return;
+
+    if (selectedType.requiresLocation && !locationText.trim()) {
+      onToast?.('Indica la ubicación para ubicar el servicio afiliado más cercano', 'error');
+      return;
+    }
+
+    if (selectedType.requiresRegisteredPet) {
+      if (!hasActivePolicy) {
+        onToast?.('Activa tu Póliza ÁPEX en Perfil para veterinaria de emergencia', 'error');
+        return;
+      }
+      if (!selectedPetId) {
+        onToast?.('Selecciona una mascota registrada en tu póliza', 'error');
+        return;
+      }
+    }
+
+    const chosenPet = registeredPets.find((p) => p.id === selectedPetId);
+    const petLabel = chosenPet ? ` [Mascota: ${chosenPet.name} (${chosenPet.species})]` : '';
+    const locLabel = locationText.trim() ? ` | Ubicación: ${locationText.trim()}` : '';
+
     const report = {
       id: `rep-${Date.now()}`,
       city: selectedCity?.name || 'Venezuela',
-      detail: detail.trim(),
+      emergencyType: selectedType.label,
+      detail: `${detail.trim()}${petLabel}${locLabel}`,
+      nearestAllyName: nearbyAlly?.brandName || 'Red de Respuesta ÁPEX',
       createdAt: new Date().toLocaleTimeString('es-VE', {
         hour: '2-digit',
         minute: '2-digit'
       })
     };
+
     onSavePublicReport?.(report);
     setDetail('');
-    onToast?.('Reporte registrado (+15 pts)');
+    onToast?.(`${selectedType.label} registrada (+15 pts)`);
   };
+
+  const chosenPetObj = registeredPets.find((p) => p.id === selectedPetId);
+  const whatsappMessage = selectedType
+    ? `[${selectedType.label.toUpperCase()}] en ${selectedCity?.name || 'Venezuela'}` +
+      (locationText.trim() ? `\nUbicación: ${locationText.trim()}` : '') +
+      (chosenPetObj
+        ? `\nMascota registrada: ${chosenPetObj.name} (${chosenPetObj.species})`
+        : '') +
+      (nearbyAlly ? `\nReferencia cercana: ${nearbyAlly.brandName}` : '') +
+      (detail.trim() ? `\nDetalle: ${detail.trim()}` : '')
+    : '';
 
   return (
     <div
-      onClick={onClose}
+      onClick={handleClose}
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-[#131317] border border-red-500/40 rounded-3xl w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-3 text-xs"
+        className="bg-[#131317] border border-red-500/40 rounded-3xl w-full max-w-md max-h-[88vh] overflow-y-auto p-4 space-y-3 text-xs"
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-red-400">
-            <AlertTriangle className="w-4 h-4" />
-            <h3 className="text-sm font-black text-white">
-              Emergencia y Reportes • {selectedCity?.name}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-red-400 min-w-0">
+            {selectedType ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedType(null);
+                  setDetail('');
+                }}
+                className="p-1.5 rounded-xl bg-[#09090B] text-zinc-200 shrink-0"
+                title="Volver al menú de emergencias"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            ) : (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            )}
+            <h3 className="text-sm font-black text-white truncate">
+              {selectedType
+                ? `${selectedType.label} • ${selectedCity?.name || 'Venezuela'}`
+                : `Emergencias y Atención • ${selectedCity?.name || 'Venezuela'}`}
             </h3>
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-xl bg-[#09090B] text-zinc-400"
+            onClick={handleClose}
+            className="p-1.5 rounded-xl bg-[#09090B] text-zinc-400 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <a
-          href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
-            `EMERGENCIA / REPORTE en ${selectedCity?.name}: `
-          )}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full py-2.5 rounded-2xl bg-red-600 text-white text-center font-black"
-        >
-          Reportar por WhatsApp Directo
-        </a>
+        {!selectedType ? (
+          <div className="space-y-2">
+            <p className="text-[11px] text-zinc-400">
+              Selecciona el tipo de emergencia o reporte:
+            </p>
 
-        <form onSubmit={handleSubmit} className="space-y-2">
-          <input
-            type="text"
-            value={detail}
-            onChange={(e) => setDetail(e.target.value)}
-            placeholder="Describe la emergencia o incidencia vial..."
-            className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
-          />
-          <button
-            type="submit"
-            className="w-full py-2 rounded-xl bg-zinc-800 text-white font-extrabold"
-          >
-            Guardar Reporte Público (+15 pts)
-          </button>
-        </form>
+            {EMERGENCY_TYPES.map((item) => {
+              const IconComp = item.Icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedType(item);
+                    setDetail('');
+                  }}
+                  className="w-full p-3 rounded-2xl bg-[#09090B] hover:bg-zinc-900 border border-zinc-800/90 flex items-center gap-3 text-left transition active:scale-[0.99]"
+                >
+                  <div
+                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${item.badgeClass}`}
+                  >
+                    <IconComp className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <strong className="text-white block truncate">{item.label}</strong>
+                    <span className="text-[10px] text-zinc-400 block truncate">
+                      {item.shortDesc}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {selectedType.policyNote && (
+              <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-2.5 text-[11px] text-zinc-300 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>{selectedType.policyNote}</span>
+              </div>
+            )}
+
+            {selectedType.requiresLocation && (
+              <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-extrabold uppercase text-orange-400">
+                    Ubicación para asignar servicio más cercano *
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleUseGPS}
+                    className="px-2 py-1 rounded-lg bg-zinc-800 text-zinc-200 text-[10px] font-bold flex items-center gap-1"
+                  >
+                    <Crosshair className="w-3 h-3 text-orange-400" />
+                    <span>GPS</span>
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={locationText}
+                  onChange={(e) => setLocationText(e.target.value)}
+                  placeholder="Dirección exacta, avenida o punto de referencia *"
+                  className="w-full bg-[#131317] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none focus:border-orange-500/60"
+                />
+
+                {nearbyAlly && (
+                  <p className="text-[10px] text-emerald-400">
+                    Cobertura en zona: <strong>{nearbyAlly.brandName}</strong> ({nearbyAlly.city})
+                  </p>
+                )}
+              </div>
+            )}
+
+            {selectedType.requiresRegisteredPet && (
+              <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2">
+                <span className="text-[10px] font-extrabold uppercase text-cyan-400 block">
+                  Mascota registrada en tu Póliza ÁPEX *
+                </span>
+                {!hasActivePolicy ? (
+                  <p className="text-[11px] text-amber-300">
+                    No tienes una Póliza ÁPEX activa en tu perfil. Actívala en la pestaña{' '}
+                    <strong>Perfil</strong> y registra a tu mascota.
+                  </p>
+                ) : registeredPets.length === 0 ? (
+                  <p className="text-[11px] text-amber-300">
+                    Tu póliza está activa pero aún no tienes animales domésticos registrados en{' '}
+                    <strong>Perfil</strong>.
+                  </p>
+                ) : (
+                  <select
+                    value={selectedPetId}
+                    onChange={(e) => setSelectedPetId(e.target.value)}
+                    className="w-full bg-[#131317] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
+                  >
+                    <option value="">Selecciona mascota registrada...</option>
+                    {registeredPets.map((pet) => (
+                      <option key={pet.id} value={pet.id}>
+                        {pet.name} — {pet.species} {pet.breed ? `(${pet.breed})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
+            <a
+              href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+                whatsappMessage
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-center font-black transition"
+            >
+              Solicitar {selectedType.label} por WhatsApp
+            </a>
+
+            <form onSubmit={handleSubmit} className="space-y-2">
+              <input
+                type="text"
+                value={detail}
+                onChange={(e) => setDetail(e.target.value)}
+                placeholder={selectedType.placeholder}
+                className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none focus:border-red-500/60"
+              />
+              <button
+                type="submit"
+                className="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-extrabold transition"
+              >
+                Registrar Solicitud (+15 pts)
+              </button>
+            </form>
+          </div>
+        )}
 
         {reportsList.length > 0 && (
           <div className="space-y-1.5 pt-2 border-t border-zinc-800">
             <span className="text-[10px] font-extrabold uppercase text-zinc-400 block">
-              Reportes recientes
+              Solicitudes y reportes recientes
             </span>
             {reportsList.slice(0, 5).map((r) => (
               <div
                 key={r.id}
                 className="bg-[#09090B] border border-zinc-800/80 rounded-xl p-2.5 text-[11px]"
               >
-                <span className="text-red-400 font-bold">{r.city}</span> •{' '}
-                <span className="text-zinc-400">{r.createdAt}</span>
+                <span className="text-red-400 font-bold">
+                  {r.emergencyType || 'Emergencia'} • {r.city}
+                </span>{' '}
+                • <span className="text-zinc-400">{r.createdAt}</span>
                 <p className="text-zinc-200 mt-0.5">{r.detail}</p>
               </div>
             ))}
