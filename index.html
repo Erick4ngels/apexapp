@@ -1,26 +1,29 @@
 <!doctype html>
-<html lang="es" class="dark">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#09090b" />
-    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>APEX • Calidad Total</title>
+    <meta name="theme-color" content="#F97316" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <title>APEX - Ecosistema Automotriz</title>
-    <link rel="icon" type="image/jpeg" href="/IMG_20261123_004819_766.jpg" />
-    <link rel="apple-touch-icon" href="/IMG_20261123_004819_766.jpg" />
-    <link rel="manifest" href="/manifest.json" />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="APEX" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Cpath d='M32 10L53 51H41.6L32 31.6L22.4 51H11L32 10Z' fill='%2309090B'/%3E%3Cpath d='M23 41H41' stroke='%2309090B' stroke-width='5.2' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Cpath d='M32 10L53 51H41.6L32 31.6L22.4 51H11L32 10Z' fill='%2309090B'/%3E%3Cpath d='M23 41H41' stroke='%2309090B' stroke-width='5.2' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
   </head>
-  <body class="bg-zinc-950 text-zinc-100">
+  <body class="bg-[#09090B] text-zinc-100">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js');
-        });
-      }
-    </script>
   </body>
 </html>
