@@ -189,6 +189,31 @@ function getCategoryStyle(verticalId) {
   );
 }
 
+function ApexOrangeLogo() {
+  return (
+    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/30 border border-orange-400/40 shrink-0">
+      <svg
+        viewBox="0 0 32 32"
+        className="w-5 h-5"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M16 5L26.5 25.5H20.8L16 15.8L11.2 25.5H5.5L16 5Z"
+          fill="#09090B"
+        />
+        <path
+          d="M11.5 20.5H20.5"
+          stroke="#09090B"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 function safeLoad(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -871,16 +896,14 @@ export default function App() {
               setSelectedSubcategory('all');
               setSelectedAllyFilter('all');
             }}
-            className="cursor-pointer flex items-center gap-2"
+            className="cursor-pointer flex items-center gap-2.5"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-zinc-950 font-black text-sm shadow-lg shadow-orange-500/20">
-              Á
-            </div>
+            <ApexOrangeLogo />
             <div>
               <span className="text-base font-black tracking-tight text-white leading-none block">
                 {settings.brandName}
               </span>
-              <span className="text-[10px] text-emerald-400 font-bold leading-tight block">
+              <span className="text-[10px] text-orange-400 font-bold leading-tight block">
                 ✓ Calidad Total
               </span>
             </div>
