@@ -6,7 +6,7 @@ import {
   MapPin,
   Search,
   Building2,
-  AlertCircle
+  RefreshCw
 } from 'lucide-react';
 
 const CITY_CENTERS = {
@@ -28,37 +28,107 @@ function normalizeText(value = '') {
     .trim();
 }
 
-function loadGoogleMapsScript(apiKey) {
+function loadLeafletAssets() {
   return new Promise((resolve, reject) => {
-    if (window.google?.maps?.places) {
-      resolve(window.google.maps);
+    if (window.L) {
+      resolve(window.L);
       return;
     }
 
-    const existingScript = document.querySelector('script[data-apex-gmaps="true"]');
+    if (!document.querySelector('link[data-apex-leaflet-css="true"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+      link.dataset.apexLeafletCss = 'true';
+      document.head.appendChild(link);
+    }
+
+    const existingScript = document.querySelector('script[data-apex-leaflet-js="true"]');
     if (existingScript) {
       existingScript.addEventListener('load', () => {
-        if (window.google?.maps?.places) resolve(window.google.maps);
-        else reject(new Error('Google Places no disponible'));
+        if (window.L) resolve(window.L);
+        else reject(new Error('No cargó Leaflet'));
       });
       existingScript.addEventListener('error', reject);
       return;
     }
 
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
-      apiKey
-    )}&libraries=places`;
+    script.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
     script.async = true;
     script.defer = true;
-    script.dataset.apexGmaps = 'true';
+    script.dataset.apexLeafletJs = 'true';
     script.onload = () => {
-      if (window.google?.maps?.places) resolve(window.google.maps);
-      else reject(new Error('No se cargó Google Places'));
+      if (window.L) resolve(window.L);
+      else reject(new Error('No cargó Leaflet'));
     };
-    script.onerror = () => reject(new Error('Error cargando Google Maps'));
+    script.onerror = () => reject(new Error('Error cargando Leaflet'));
     document.head.appendChild(script);
   });
+}
+
+async function fetchRealOsmPlaces(center, keyword = '') {
+  const query = `
+    [out:json][timeout:15];
+    (
+      node["name"]["shop"](around:2500,${center.lat},${center.lng});
+      node["name"]["amenity"](around:2500,${center.lat},${center.lng});
+      way["name"]["shop"](around:2500,${center.lat},${center.lng});
+      way["name"]["amenity"](around:2500,${center.lat},${center.lng});
+    );
+    out center 40;
+  `;
+
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: query
+  });
+
+  if (!res.ok) {
+    throw new Error('No se pudo consultar el directorio gratuito');
+  }
+
+  const data = await res.json();
+  const elements = Array.isArray(data?.elements) ? data.elements : [];
+  const cleanKw = normalizeText(keyword);
+
+  return elements
+    .map((el) => {
+      const tags = el.tags || {};
+      const name = tags.name;
+      const lat = el.lat ?? el.center?.lat;
+      const lng = el.lon ?? el.center?.lon;
+      if (!name || typeof lat !== 'number' || typeof lng !== 'number') return null;
+
+      const rawPhone =
+        tags.phone || tags['contact:phone'] || tags['contact:mobile'] || '';
+      const phone = String(rawPhone).replace(/[^0-9]/g, '');
+      const addressParts = [
+        tags['addr:street'],
+        tags['addr:housenumber'],
+        tags['addr:city']
+      ].filter(Boolean);
+
+      return {
+        id: `osm-${el.type}-${el.id}`,
+        name,
+        category: tags.shop || tags.amenity || 'Establecimiento',
+        address: addressParts.join(', ') || 'Ubicación en mapa',
+        lat,
+        lng,
+        phone
+      };
+    })
+    .filter(Boolean)
+    .filter((item) => {
+      if (!cleanKw) return true;
+      return (
+        normalizeText(item.name).includes(cleanKw) ||
+        normalizeText(item.category).includes(cleanKw) ||
+        normalizeText(item.address).includes(cleanKw)
+      );
+    });
 }
 
 export default function ApexDiscoveryMap({
@@ -66,235 +136,200 @@ export default function ApexDiscoveryMap({
   selectedCity,
   onToast
 }) {
-  const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
-  const mapContainerRef = useRef(null);
-  const mapInstanceRef = useRef(null);
-  const markersRef = useRef([]);
+  const mapDivRef = useRef(null);
+  const mapRef = useRef(null);
+  const markersLayerRef = useRef(null);
 
   const [keyword, setKeyword] = useState('');
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'affiliated' | 'non_affiliated'
-  const [placesList, setPlacesList] = useState([]);
+  const [places, setPlaces] = useState([]);
   const [selectedPlace, setSelectedPlace] = useState(null);
-  const [loadingPlaces, setLoadingPlaces] = useState(false);
-  const [mapError, setMapError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
 
-  const matchApexAlly = (placeName, placeAddress = '') => {
-    const normPlace = normalizeText(placeName);
-    const normAddr = normalizeText(placeAddress);
-
+  const findMatchedAlly = (name) => {
+    const normName = normalizeText(name);
+    if (!normName) return null;
     return (
       allies.find((ally) => {
         const normAlly = normalizeText(ally.brandName || '');
-        if (!normAlly) return false;
-        return (
-          normPlace.includes(normAlly) ||
-          normAlly.includes(normPlace) ||
-          (normAddr && normAddr.includes(normAlly))
-        );
+        return normAlly && (normName.includes(normAlly) || normAlly.includes(normName));
       }) || null
     );
   };
 
-  const clearMarkers = () => {
-    markersRef.current.forEach((m) => m.setMap(null));
-    markersRef.current = [];
-  };
-
-  const runGooglePlacesSearch = (mapsApi, map, searchText = '') => {
-    if (!map || !mapsApi?.places) return;
-    setLoadingPlaces(true);
-    setMapError('');
-
+  const loadPlaces = async (searchText = keyword) => {
     const cityKey = selectedCity?.id || 'maracay';
     const center = CITY_CENTERS[cityKey] || CITY_CENTERS.maracay;
-    const service = new mapsApi.places.PlacesService(map);
+    setLoading(true);
+    setStatusMsg('');
 
-    const request = {
-      location: center,
-      radius: 4500,
-      query: searchText.trim()
-        ? `${searchText.trim()} en ${selectedCity?.name || 'Maracay'}, Venezuela`
-        : `comercios tiendas talleres locales en ${selectedCity?.name || 'Maracay'}, Venezuela`
-    };
+    try {
+      const osmItems = await fetchRealOsmPlaces(center, searchText);
 
-    service.textSearch(request, (results, status) => {
-      setLoadingPlaces(false);
-      if (status !== mapsApi.places.PlacesServiceStatus.OK || !Array.isArray(results)) {
-        setPlacesList([]);
-        setSelectedPlace(null);
-        return;
-      }
+      // También incluye aliados de ÁPEX aprobados con su estrella dorada
+      const allyEntries = allies
+        .filter((a) => a.qualityApproved !== false)
+        .map((ally, idx) => ({
+          id: `ally-${ally.id}`,
+          name: ally.brandName,
+          category: ally.subcategory || 'Aliado ÁPEX',
+          address: ally.city || selectedCity?.name || 'Venezuela',
+          lat: center.lat + idx * 0.0025,
+          lng: center.lng - idx * 0.0025,
+          phone: String(ally.phone || '').replace(/[^0-9]/g, ''),
+          isAffiliated: true
+        }));
 
-      const enriched = results.map((place) => {
-        const matchedAlly = matchApexAlly(place.name, place.formatted_address);
-        const lat = place.geometry?.location?.lat?.() ?? center.lat;
-        const lng = place.geometry?.location?.lng?.() ?? center.lng;
+      const mergedMap = new Map();
+      allyEntries.forEach((entry) => mergedMap.set(normalizeText(entry.name), entry));
 
-        return {
-          id: place.place_id,
-          name: place.name,
-          address: place.formatted_address || selectedCity?.name || 'Venezuela',
-          lat,
-          lng,
-          phone: '',
-          isAffiliated: Boolean(matchedAlly),
-          allyData: matchedAlly,
-          types: place.types || []
-        };
+      osmItems.forEach((place) => {
+        const key = normalizeText(place.name);
+        const matched = findMatchedAlly(place.name);
+        const existing = mergedMap.get(key);
+        if (existing) {
+          mergedMap.set(key, {
+            ...place,
+            isAffiliated: true,
+            phone: place.phone || existing.phone
+          });
+        } else {
+          mergedMap.set(key, {
+            ...place,
+            isAffiliated: Boolean(matched),
+            phone: place.phone || String(matched?.phone || '').replace(/[^0-9]/g, '')
+          });
+        }
       });
 
-      setPlacesList(enriched);
-      setSelectedPlace(enriched[0] || null);
-
-      if (enriched[0]) {
-        map.setCenter({ lat: enriched[0].lat, lng: enriched[0].lng });
+      const finalList = Array.from(mergedMap.values());
+      setPlaces(finalList);
+      setSelectedPlace(finalList[0] || null);
+      if (finalList.length === 0) {
+        setStatusMsg('No se encontraron locales con ese filtro en esta zona.');
       }
-    });
-  };
-
-  const handleSelectPlace = (place, mapsApi = window.google?.maps) => {
-    setSelectedPlace(place);
-
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.setCenter({ lat: place.lat, lng: place.lng });
-      mapInstanceRef.current.setZoom(16);
-    }
-
-    // Si tiene place_id y PlacesService está listo, consulta teléfono y detalles reales en Google
-    if (place.id && mapsApi?.places && mapInstanceRef.current && !place.phone) {
-      const service = new mapsApi.places.PlacesService(mapInstanceRef.current);
-      service.getDetails(
-        {
-          placeId: place.id,
-          fields: ['formatted_phone_number', 'international_phone_number', 'website']
-        },
-        (details, status) => {
-          if (status === mapsApi.places.PlacesServiceStatus.OK && details) {
-            const rawPhone =
-              details.international_phone_number || details.formatted_phone_number || '';
-            const digitsOnly = rawPhone.replace(/[^0-9]/g, '');
-            setSelectedPlace((prev) =>
-              prev?.id === place.id ? { ...prev, phone: digitsOnly } : prev
-            );
-            setPlacesList((prev) =>
-              prev.map((item) =>
-                item.id === place.id ? { ...item, phone: digitsOnly } : item
-              )
-            );
-          }
-        }
+    } catch {
+      setStatusMsg(
+        'No se pudieron cargar locales externos en este momento. Toca actualizar para reintentar.'
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (!apiKey) {
-      setMapError(
-        'Falta configurar VITE_GOOGLE_MAPS_API_KEY en Vercel para cargar los establecimientos reales de Google.'
-      );
-      return;
-    }
-
     let cancelled = false;
     const cityKey = selectedCity?.id || 'maracay';
     const center = CITY_CENTERS[cityKey] || CITY_CENTERS.maracay;
 
-    loadGoogleMapsScript(apiKey)
-      .then((mapsApi) => {
-        if (cancelled || !mapContainerRef.current) return;
+    loadLeafletAssets()
+      .then((L) => {
+        if (cancelled || !mapDivRef.current) return;
 
-        if (!mapInstanceRef.current) {
-          mapInstanceRef.current = new mapsApi.Map(mapContainerRef.current, {
-            center,
-            zoom: 14,
-            mapTypeControl: false,
-            streetViewControl: false,
-            fullscreenControl: false
-          });
+        if (!mapRef.current) {
+          const map = L.map(mapDivRef.current).setView([center.lat, center.lng], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+          }).addTo(map);
+          markersLayerRef.current = L.layerGroup().addTo(map);
+          mapRef.current = map;
         } else {
-          mapInstanceRef.current.setCenter(center);
+          mapRef.current.setView([center.lat, center.lng], 14);
         }
 
-        runGooglePlacesSearch(mapsApi, mapInstanceRef.current, keyword);
+        loadPlaces('');
       })
-      .catch((err) => {
+      .catch(() => {
         if (!cancelled) {
-          setMapError(err?.message || 'No se pudo inicializar Google Maps.');
+          setStatusMsg('No se pudo cargar el mapa gratuito.');
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [apiKey, selectedCity?.id, allies]);
+  }, [selectedCity?.id]);
 
-  const filteredPlaces = placesList.filter((p) => {
+  const visiblePlaces = places.filter((p) => {
     if (filterMode === 'affiliated') return p.isAffiliated;
     if (filterMode === 'non_affiliated') return !p.isAffiliated;
     return true;
   });
 
   useEffect(() => {
-    const mapsApi = window.google?.maps;
-    const map = mapInstanceRef.current;
-    if (!mapsApi || !map) return;
+    const L = window.L;
+    const map = mapRef.current;
+    const layer = markersLayerRef.current;
+    if (!L || !map || !layer) return;
 
-    clearMarkers();
+    layer.clearLayers();
 
-    filteredPlaces.forEach((place) => {
-      const marker = new mapsApi.Marker({
-        position: { lat: place.lat, lng: place.lng },
-        map,
-        title: place.isAffiliated ? `★ ${place.name} (Afiliado ÁPEX)` : place.name,
-        icon: place.isAffiliated
-          ? {
-              path: mapsApi.SymbolPath.STAR,
-              scale: 8,
-              fillColor: '#FACC15',
-              fillOpacity: 1,
-              strokeColor: '#92400E',
-              strokeWeight: 1.5
-            }
-          : undefined
+    visiblePlaces.forEach((place) => {
+      const icon = L.divIcon({
+        className: 'apex-custom-pin',
+        html: place.isAffiliated
+          ? `<div style="background:#FACC15;color:#18181B;width:28px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;border:2px solid #92400E;box-shadow:0 2px 8px rgba(0,0,0,0.45);">★</div>`
+          : `<div style="background:#27272A;color:#F4F4F5;width:22px;height:22px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;border:2px solid #A1A1AA;">•</div>`,
+        iconSize: place.isAffiliated ? [28, 28] : [22, 22],
+        iconAnchor: place.isAffiliated ? [14, 14] : [11, 11]
       });
 
-      marker.addListener('click', () => {
-        handleSelectPlace(place, mapsApi);
+      const marker = L.marker([place.lat, place.lng], { icon }).addTo(layer);
+      marker.on('click', () => {
+        setSelectedPlace(place);
+        map.setView([place.lat, place.lng], 16);
       });
-
-      markersRef.current.push(marker);
     });
-  }, [filteredPlaces]);
+  }, [visiblePlaces]);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (!window.google?.maps || !mapInstanceRef.current) {
-      onToast?.('Configura VITE_GOOGLE_MAPS_API_KEY para buscar en Google', 'error');
-      return;
+  const handleSelectItem = (place) => {
+    setSelectedPlace(place);
+    if (mapRef.current) {
+      mapRef.current.setView([place.lat, place.lng], 16);
     }
-    runGooglePlacesSearch(window.google.maps, mapInstanceRef.current, keyword);
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    loadPlaces(keyword);
   };
 
   return (
     <div className="space-y-3.5 text-xs">
       <div className="bg-[#131317] border border-zinc-800 rounded-3xl p-4 space-y-3">
-        <div>
-          <span className="text-[10px] font-extrabold uppercase text-orange-400 block">
-            Establecimientos Reales de Google • Red ÁPEX
-          </span>
-          <h2 className="text-sm font-black text-white">
-            Mapa en {selectedCity?.name || 'Maracay'}
-          </h2>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-extrabold uppercase text-orange-400 block">
+              Mapa Gratuito OpenStreetMap • Red ÁPEX
+            </span>
+            <h2 className="text-sm font-black text-white">
+              Establecimientos en {selectedCity?.name || 'Maracay'}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              loadPlaces(keyword);
+              onToast?.('Actualizando locales del mapa');
+            }}
+            className="p-2 rounded-xl bg-[#09090B] border border-zinc-800 text-zinc-300"
+            title="Actualizar locales"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex gap-2">
+        <form onSubmit={handleSearch} className="flex gap-2">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Buscar rubro o comercio en Google..."
+              placeholder="Filtrar por nombre o rubro..."
               className="w-full bg-[#09090B] border border-zinc-800 rounded-xl pl-8 pr-3 py-2 text-white outline-none focus:border-orange-500/70"
             />
           </div>
@@ -314,7 +349,7 @@ export default function ApexDiscoveryMap({
               filterMode === 'all' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
             }`}
           >
-            Todos ({placesList.length})
+            Todos ({places.length})
           </button>
           <button
             type="button"
@@ -342,43 +377,44 @@ export default function ApexDiscoveryMap({
         </div>
       </div>
 
-      {mapError && (
-        <div className="bg-amber-950/50 border border-amber-500/40 rounded-2xl p-3.5 text-amber-200 flex items-start gap-2.5">
-          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <p className="text-[11px] leading-relaxed">{mapError}</p>
+      {statusMsg && (
+        <div className="bg-[#131317] border border-zinc-800 rounded-2xl p-3 text-[11px] text-zinc-300">
+          {statusMsg}
         </div>
       )}
 
       <div className="bg-[#131317] border border-zinc-800 rounded-3xl overflow-hidden">
         <div className="h-60 w-full bg-zinc-900 relative">
-          <div ref={mapContainerRef} className="w-full h-full" />
-          {loadingPlaces && (
-            <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white font-bold">
-              Cargando establecimientos reales de Google...
+          <div ref={mapDivRef} className="w-full h-full z-10" />
+          {loading && (
+            <div className="absolute inset-0 z-20 bg-black/50 flex items-center justify-center text-white font-bold">
+              Cargando establecimientos...
             </div>
           )}
         </div>
 
         {selectedPlace && (
           <div className="p-3.5 space-y-2.5 border-t border-zinc-800">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                {selectedPlace.isAffiliated ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-black text-[10px]">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                    AFILIADO ÁPEX
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">
-                    <Building2 className="w-3 h-3" />
-                    ESTABLECIMIENTO EN GOOGLE (NO AFILIADO)
-                  </span>
-                )}
-                <h3 className="text-sm font-black text-white mt-1">
-                  {selectedPlace.isAffiliated ? `★ ${selectedPlace.name}` : selectedPlace.name}
-                </h3>
-                <p className="text-[11px] text-zinc-400">{selectedPlace.address}</p>
-              </div>
+            <div>
+              {selectedPlace.isAffiliated ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-black text-[10px]">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  AFILIADO ÁPEX
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">
+                  <Building2 className="w-3 h-3" />
+                  NO AFILIADO
+                </span>
+              )}
+              <h3 className="text-sm font-black text-white mt-1">
+                {selectedPlace.isAffiliated
+                  ? `★ ${selectedPlace.name}`
+                  : selectedPlace.name}
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                {selectedPlace.category} • {selectedPlace.address}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -404,7 +440,7 @@ export default function ApexDiscoveryMap({
                 </a>
               ) : (
                 <span className="py-2 rounded-xl bg-zinc-800 text-zinc-400 text-center font-bold text-[11px]">
-                  Teléfono no publicado
+                  Sin teléfono registrado
                 </span>
               )}
             </div>
@@ -414,14 +450,14 @@ export default function ApexDiscoveryMap({
 
       <div className="space-y-2">
         <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400 block">
-          Resultados del Mapa ({filteredPlaces.length})
+          Establecimientos en el Mapa ({visiblePlaces.length})
         </span>
-        {filteredPlaces.map((place) => {
+        {visiblePlaces.map((place) => {
           const active = selectedPlace?.id === place.id;
           return (
             <div
               key={place.id}
-              onClick={() => handleSelectPlace(place)}
+              onClick={() => handleSelectItem(place)}
               className={`p-3 rounded-2xl border flex items-center justify-between gap-2 cursor-pointer transition ${
                 active
                   ? 'bg-[#18181F] border-orange-500'
@@ -438,7 +474,7 @@ export default function ApexDiscoveryMap({
                   <strong className="text-white truncate">{place.name}</strong>
                 </div>
                 <span className="text-[10px] text-zinc-400 block truncate mt-0.5">
-                  {place.address}
+                  {place.category} • {place.address}
                 </span>
               </div>
 
