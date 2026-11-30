@@ -56,18 +56,19 @@ import {
   EmergencyModal,
   WhereToGoView
 } from './components/EmergencyAndPlans';
+import ApexDiscoveryMap from './components/ApexDiscoveryMap';
 
 const STORAGE_KEYS = {
-  items: 'apex_eco_items_v1',
-  allies: 'apex_eco_allies_v1',
-  ads: 'apex_eco_ads_v1',
-  posts: 'apex_eco_posts_v1',
-  users: 'apex_eco_users_v1',
-  session: 'apex_eco_session_v1',
-  orders: 'apex_eco_orders_v1',
-  settings: 'apex_eco_settings_v1',
-  reports: 'apex_eco_public_reports_v1',
-  proRequests: 'apex_eco_pro_requests_v1'
+  items: 'apex_eco_items_v2',
+  allies: 'apex_eco_allies_v2',
+  ads: 'apex_eco_ads_v2',
+  posts: 'apex_eco_posts_v2',
+  users: 'apex_eco_users_v2',
+  session: 'apex_eco_session_v2',
+  orders: 'apex_eco_orders_v2',
+  settings: 'apex_eco_settings_v2',
+  reports: 'apex_eco_public_reports_v2',
+  proRequests: 'apex_eco_pro_requests_v2'
 };
 
 const DEFAULT_SETTINGS = {
@@ -803,7 +804,6 @@ export default function App() {
     });
   };
 
-  // Navegación directa e inmediata al tocar cualquier categoría
   const selectVerticalFromDrawer = (verticalId, sub = 'all') => {
     const verticalObj = VERTICALS.find((v) => v.id === verticalId);
     setSelectedVertical(verticalId);
@@ -948,7 +948,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Accesos rápidos: "¿A dónde ir hoy?" y "Reciclar (+30 pts)" */}
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 onClick={() => setActiveTab('where')}
@@ -960,7 +959,7 @@ export default function App() {
                     ¿A dónde ir hoy?
                   </span>
                   <span className="text-[10px] text-orange-300 block truncate">
-                    {selectedCity.name} + Viajes
+                    {selectedCity.name} + Mapa
                   </span>
                 </div>
               </button>
@@ -1176,6 +1175,12 @@ export default function App() {
 
         {activeTab === 'where' && (
           <div className="space-y-4">
+            <ApexDiscoveryMap
+              allies={allies}
+              selectedCity={selectedCity}
+              onToast={showToast}
+            />
+
             {tourismAiDest && (
               <div className="bg-gradient-to-br from-emerald-950/80 to-[#131317] border border-emerald-500/40 rounded-3xl p-4 space-y-2.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
@@ -1860,7 +1865,6 @@ export default function App() {
         )}
       </main>
 
-      {/* CAJÓN DE 20 CATEGORÍAS CON NAVEGACIÓN DIRECTA AL CLIC */}
       {categoryMenuOpen && (
         <div className="fixed inset-0 z-50 bg-[#09090B]/95 backdrop-blur-2xl text-white flex flex-col">
           <div className="px-5 py-4 border-b border-zinc-800/80 flex items-center justify-between max-w-md w-full mx-auto">
@@ -1927,7 +1931,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DETALLE CON GALERÍA DE HASTA 10 FOTOS */}
       {detailItem && (
         <div
           onClick={() => setDetailItem(null)}
@@ -2029,7 +2032,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL LOGIN / REGISTRO */}
       {authModalMode && (
         <div
           onClick={() => setAuthModalMode(null)}
@@ -2099,7 +2101,6 @@ export default function App() {
         </div>
       )}
 
-      {/* BOTÓN FLOTANTE DE CATEGORÍAS (ESQUINA INFERIOR IZQUIERDA) */}
       <button
         onClick={() => setCategoryMenuOpen(true)}
         className="fixed bottom-20 left-4 z-40 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-zinc-950 shadow-xl shadow-orange-500/25 flex items-center gap-2 text-xs font-black transition active:scale-95"
@@ -2108,7 +2109,6 @@ export default function App() {
         <span>Categorías</span>
       </button>
 
-      {/* BOTÓN FLOTANTE DE EMERGENCIA Y REPORTES (ESQUINA INFERIOR DERECHA) */}
       <EmergencyFloatingTrigger onOpen={() => setEmergencyOpen(true)} />
 
       <EmergencyModal
@@ -2132,7 +2132,6 @@ export default function App() {
         onToast={showToast}
       />
 
-      {/* BARRA INFERIOR PRINCIPAL (INCLUYE "A DÓNDE IR") */}
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#09090B]/90 backdrop-blur-xl border-t border-zinc-800/80">
         <div className="max-w-md mx-auto grid grid-cols-5 px-2 py-1.5 text-[10px] font-extrabold">
           <button
