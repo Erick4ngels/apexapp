@@ -229,6 +229,10 @@ export default function App() {
           tiktok: '',
           youtube: ''
         },
+        policy: {
+          active: false,
+          pets: []
+        },
         linkedAllyId: 'ally-taller-master',
         following: ['ally-megafreeze'],
         followers: []
@@ -261,6 +265,8 @@ export default function App() {
   const [tourismAiDest, setTourismAiDest] = useState(null);
 
   const [activeProfileMode, setActiveProfileMode] = useState('consumer');
+  const [petNameInput, setPetNameInput] = useState('');
+  const [petSpeciesInput, setPetSpeciesInput] = useState('');
   const [verifyRequestForm, setVerifyRequestForm] = useState({
     profileKind: 'professional',
     businessOrSpecialtyName: '',
@@ -581,6 +587,10 @@ export default function App() {
         instagram: authForm.instagram.trim(),
         tiktok: authForm.tiktok.trim(),
         youtube: ''
+      },
+      policy: {
+        active: false,
+        pets: []
       },
       linkedAllyId: null,
       currentMileage: null,
@@ -1177,6 +1187,7 @@ export default function App() {
           <div className="space-y-4">
             <ApexDiscoveryMap
               allies={allies}
+              onSaveAlly={handleSaveAlly}
               selectedCity={selectedCity}
               onToast={showToast}
             />
@@ -1459,6 +1470,146 @@ export default function App() {
                       </div>
                     </div>
 
+                    <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] font-extrabold uppercase text-emerald-400 block">
+                            Póliza Opcional ÁPEX
+                          </span>
+                          <strong className="text-white text-xs block">
+                            Médica, Ambulancia, Grúa y Veterinaria
+                          </strong>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextActive = !currentUser.policy?.active;
+                            setUsers((prev) =>
+                              prev.map((u) =>
+                                u.id === currentUser.id
+                                  ? {
+                                      ...u,
+                                      policy: {
+                                        active: nextActive,
+                                        pets: u.policy?.pets || []
+                                      }
+                                    }
+                                  : u
+                              )
+                            );
+                            showToast(
+                              nextActive
+                                ? 'Póliza ÁPEX activada'
+                                : 'Póliza ÁPEX desactivada'
+                            );
+                          }}
+                          className={`px-3 py-1.5 rounded-xl font-black text-[11px] shrink-0 ${
+                            currentUser.policy?.active
+                              ? 'bg-emerald-500 text-zinc-950'
+                              : 'bg-zinc-800 text-zinc-200'
+                          }`}
+                        >
+                          {currentUser.policy?.active ? 'Póliza Activa ✓' : 'Póliza'}
+                        </button>
+                      </div>
+
+                      {currentUser.policy?.active && (
+                        <div className="space-y-2 pt-1 border-t border-zinc-800/80">
+                          <span className="text-[10px] text-zinc-400 block">
+                            Mascotas registradas en tu póliza (cubiertas en veterinaria de emergencia):
+                          </span>
+
+                          {(currentUser.policy?.pets || []).map((pet) => (
+                            <div
+                              key={pet.id}
+                              className="flex items-center justify-between bg-[#131317] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span className="text-white font-semibold">
+                                {pet.name} • {pet.species}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setUsers((prev) =>
+                                    prev.map((u) =>
+                                      u.id === currentUser.id
+                                        ? {
+                                            ...u,
+                                            policy: {
+                                              ...u.policy,
+                                              pets: (u.policy?.pets || []).filter(
+                                                (p) => p.id !== pet.id
+                                              )
+                                            }
+                                          }
+                                        : u
+                                    )
+                                  )
+                                }
+                                className="text-red-400 text-[10px] font-bold"
+                              >
+                                Quitar
+                              </button>
+                            </div>
+                          ))}
+
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <input
+                              type="text"
+                              value={petNameInput}
+                              onChange={(e) => setPetNameInput(e.target.value)}
+                              placeholder="Nombre mascota"
+                              className="bg-[#131317] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-white outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={petSpeciesInput}
+                              onChange={(e) => setPetSpeciesInput(e.target.value)}
+                              placeholder="Perro / Gato / Raza"
+                              className="bg-[#131317] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-white outline-none"
+                            />
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cleanPetName = petNameInput.trim();
+                              if (!cleanPetName) {
+                                showToast('Escribe el nombre de la mascota', 'error');
+                                return;
+                              }
+                              const newPet = {
+                                id: `pet-${Date.now()}`,
+                                name: cleanPetName,
+                                species: petSpeciesInput.trim() || 'Mascota doméstica',
+                                breed: ''
+                              };
+                              setUsers((prev) =>
+                                prev.map((u) =>
+                                  u.id === currentUser.id
+                                    ? {
+                                        ...u,
+                                        policy: {
+                                          active: true,
+                                          pets: [...(u.policy?.pets || []), newPet]
+                                        }
+                                      }
+                                    : u
+                                )
+                              );
+                              setPetNameInput('');
+                              setPetSpeciesInput('');
+                              showToast(`${cleanPetName} registrada en tu Póliza ÁPEX`);
+                            }}
+                            className="w-full py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-extrabold text-[11px]"
+                          >
+                            + Registrar mascota en póliza
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="bg-[#09090B] border border-zinc-800 rounded-2xl p-3 space-y-2">
                       <span className="text-[10px] font-extrabold uppercase text-zinc-400 block">
                         Redes Sociales en tu QR Único ÁPEX
@@ -1552,9 +1703,9 @@ export default function App() {
                         Solicitar Perfil Profesional o Tienda Verificada
                       </h3>
                       <p className="text-[11px] text-zinc-400 mt-1">
-                        Para prestar servicios (ej. técnico de aire acondicionado sin local) o
-                        afiliar tu tienda, nuestro equipo verificará tus herramientas, EPP,
-                        capacitación y abastecimiento dentro de la red ÁPEX.
+                        Para prestar servicios o afiliar tu tienda, nuestro equipo verificará
+                        tus herramientas, EPP, capacitación y abastecimiento dentro de la red
+                        ÁPEX.
                       </p>
                     </div>
 
@@ -1606,7 +1757,7 @@ export default function App() {
                           businessOrSpecialtyName: e.target.value
                         })
                       }
-                      placeholder="Nombre comercial o especialidad (ej. Técnico A/A Juan Pérez) *"
+                      placeholder="Nombre comercial o especialidad *"
                       className="w-full bg-[#09090B] border border-zinc-800 rounded-xl px-3 py-2 text-white outline-none"
                     />
 
@@ -2116,6 +2267,8 @@ export default function App() {
         onClose={() => setEmergencyOpen(false)}
         selectedCity={selectedCity}
         whatsappPhone={settings.whatsappPhone}
+        allies={allies}
+        currentUser={currentUser}
         onSavePublicReport={(rep) => {
           setPublicReports((prev) => [rep, ...prev]);
           if (currentUser) {
