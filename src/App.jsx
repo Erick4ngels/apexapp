@@ -191,13 +191,10 @@ function getCategoryStyle(verticalId) {
 
 function ApexOrangeLogo({ size = 'md' }) {
   const boxClass =
-    size === 'xl'
-      ? 'w-28 h-28 rounded-[2rem] shadow-2xl shadow-orange-500/40 border border-orange-400/50'
-      : size === 'lg'
-      ? 'w-20 h-20 rounded-3xl shadow-2xl shadow-orange-500/35 border border-orange-400/50'
+    size === 'lg'
+      ? 'w-16 h-16 rounded-2xl shadow-2xl shadow-orange-500/35 border border-orange-400/50'
       : 'w-9 h-9 rounded-xl shadow-lg shadow-orange-500/30 border border-orange-400/40';
-  const svgClass =
-    size === 'xl' ? 'w-16 h-16' : size === 'lg' ? 'w-11 h-11' : 'w-5 h-5';
+  const svgClass = size === 'lg' ? 'w-9 h-9' : 'w-5 h-5';
 
   return (
     <div
@@ -892,13 +889,13 @@ export default function App() {
         onClick={() => setShowSplash(false)}
         className="min-h-screen bg-[#09090B] text-white flex flex-col items-center justify-center p-6 cursor-pointer select-none"
       >
-        <div className="flex flex-col items-center gap-4">
-          <ApexOrangeLogo size="xl" />
+        <div className="flex flex-col items-center gap-3">
+          <ApexOrangeLogo size="lg" />
           <div className="text-center">
-            <span className="text-3xl font-black tracking-tight text-white block">
+            <span className="text-xl font-black tracking-tight text-white block">
               {settings.brandName}
             </span>
-            <span className="text-xs font-bold text-orange-400 block mt-1">
+            <span className="text-[11px] font-bold text-orange-400 block">
               Calidad Total • Venezuela
             </span>
           </div>
