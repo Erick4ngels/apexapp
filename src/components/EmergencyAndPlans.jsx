@@ -69,7 +69,8 @@ export const EMERGENCY_TYPES = [
     shortDesc: 'Primeros auxilios y clínica afiliada más cercana (con o sin seguro/dinero)',
     placeholder: 'Describe síntomas, emergencia médica o condición del paciente...',
     requiresLocation: true,
-    policyNote: 'Cobertura médica y primeros auxilios por red afiliada ÁPEX.',
+    policyNote:
+      'Atención médica y primeros auxilios por clínica o servicio afiliado más cercano (con o sin seguro o dinero).',
     Icon: Stethoscope,
     badgeClass: 'bg-red-500/15 text-red-400 border-red-500/30'
   },
@@ -79,7 +80,7 @@ export const EMERGENCY_TYPES = [
     shortDesc: 'Traslado y unidad de ambulancia afiliada más cercana',
     placeholder: 'Indica urgencia del traslado, estado del paciente y punto de acceso...',
     requiresLocation: true,
-    policyNote: 'Despacho inmediato hacia clínica o unidad afiliada más cercana.',
+    policyNote: 'Despacho hacia la clínica o ambulancia afiliada más cercana a tu ubicación.',
     Icon: Ambulance,
     badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
   },
@@ -89,7 +90,7 @@ export const EMERGENCY_TYPES = [
     shortDesc: 'Grúa o auxilio vial afiliado más cercano a tu ubicación',
     placeholder: 'Indica vehículo, falla o si necesitas grúa de plataforma/arrastre...',
     requiresLocation: true,
-    policyNote: 'Cubierto con Póliza ÁPEX activa • Asignación por cercanía.',
+    policyNote: 'Cubierto con Póliza ÁPEX • Asignación a la grúa afiliada más cercana.',
     Icon: Truck,
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30'
   },
@@ -100,7 +101,8 @@ export const EMERGENCY_TYPES = [
     placeholder: 'Describe el síntoma o emergencia de tu mascota registrada...',
     requiresLocation: true,
     requiresRegisteredPet: true,
-    policyNote: 'Válido únicamente para animales domésticos registrados en tu póliza.',
+    policyNote:
+      'Válido únicamente para animales domésticos registrados al comprar/activar tu Póliza ÁPEX.',
     Icon: HeartPulse,
     badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
   },
@@ -110,7 +112,8 @@ export const EMERGENCY_TYPES = [
     shortDesc: 'Reporte abierto sin póliza para atención de equipos cercanos',
     placeholder: 'Indica ubicación, condición del animal y cómo pueden ayudar...',
     requiresLocation: true,
-    policyNote: 'No requiere póliza: activa llamado a equipos y aliados cercanos.',
+    policyNote:
+      'No entra en la póliza: cualquier usuario puede reportar para que un equipo cercano atienda el llamado.',
     Icon: PawPrint,
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
   },
@@ -194,10 +197,10 @@ export function EmergencyModal({
       (pos) => {
         const coords = `GPS ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
         setLocationText(coords);
-        onToast?.('Ubicación GPS capturada para asignar aliado más cercano');
+        onToast?.('Ubicación GPS capturada para ubicar el servicio más cercano');
       },
       () => {
-        onToast?.('Escribe tu dirección o punto de referencia manualmente', 'error');
+        onToast?.('Escribe tu ubicación o punto de referencia manualmente', 'error');
       }
     );
   };
@@ -223,7 +226,9 @@ export function EmergencyModal({
     }
 
     const chosenPet = registeredPets.find((p) => p.id === selectedPetId);
-    const petLabel = chosenPet ? ` [Mascota: ${chosenPet.name} (${chosenPet.species})]` : '';
+    const petLabel = chosenPet
+      ? ` [Mascota registrada: ${chosenPet.name} (${chosenPet.species})]`
+      : '';
     const locLabel = locationText.trim() ? ` | Ubicación: ${locationText.trim()}` : '';
 
     const report = {
@@ -250,7 +255,7 @@ export function EmergencyModal({
       (chosenPetObj
         ? `\nMascota registrada: ${chosenPetObj.name} (${chosenPetObj.species})`
         : '') +
-      (nearbyAlly ? `\nReferencia cercana: ${nearbyAlly.brandName}` : '') +
+      (nearbyAlly ? `\nAliado de referencia más cercano: ${nearbyAlly.brandName}` : '') +
       (detail.trim() ? `\nDetalle: ${detail.trim()}` : '')
     : '';
 
@@ -363,7 +368,8 @@ export function EmergencyModal({
 
                 {nearbyAlly && (
                   <p className="text-[10px] text-emerald-400">
-                    Cobertura en zona: <strong>{nearbyAlly.brandName}</strong> ({nearbyAlly.city})
+                    Aliado afiliado más cercano en zona: <strong>{nearbyAlly.brandName}</strong>{' '}
+                    ({nearbyAlly.city})
                   </p>
                 )}
               </div>
@@ -527,3 +533,4 @@ export function WhereToGoView({
     </div>
   );
 }
+0
